@@ -110,6 +110,7 @@ extend_exclude = ["template_packs", "TEMP"]
 [tool.coverage.run]
 data_file = ".cache/coverage"
 source = ["generator"]
+omit = ["generator/settings/logger.py"]
 branch = true
 
 [tool.coverage.report]

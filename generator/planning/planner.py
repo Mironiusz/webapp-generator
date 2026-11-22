@@ -4,6 +4,7 @@ from pathlib import Path
 
 import yaml
 
+from generator.common.errors import GitError
 from generator.common.schema import ProjectPart
 from generator.configuration.schema import NormalizedConfig
 from generator.planning.schema import GenerationPlan
@@ -14,8 +15,8 @@ from generator.settings.logger import get_logger
 logger = get_logger(__name__)
 
 GIT_COMMAND_BASE = "git -C"
-GIT_COMMAND_LIST_FILES = "ls-files -z --cached --others --exclude-standard --"
-GIT_COMMAND_LIST_FILES_TO_EXCLUDE = "ls-files -z --deleted --"
+GIT_LIST_FILES_ARGS = ("ls-files", "-z", "--cached", "--others", "--exclude-standard")
+GIT_LIST_DELETED_FILES_ARGS = ("ls-files", "-z", "--deleted")
 
 EXCLUDED_FULL_FILES = {Path("docker-compose.yml")}
 
@@ -34,13 +35,24 @@ class Planner:
         self.config = config
         self.available_packs = available_packs
 
-    def _execute_command(self, target_dir: Path, command_type: str, project_part: ProjectPart | str = "") -> set[Path]:
-        """Wykonuje podaną komendę i zwraca zbiór plików wypisanych przez komendę."""
-        command = f"{GIT_COMMAND_BASE} {target_dir} {command_type} {project_part}".split()
-        result_command = subprocess.run(command, capture_output=True, check=True, encoding="utf-8")
-        return {Path(path) for path in result_command.stdout.split("\0") if path}
+    def _execute_command(self, target_dir: Path, command_args: tuple[str, ...], project_part: ProjectPart | None = None) -> set[Path]:
+        """
+        Uruchamia komendę gita w podanym katalogu i zwraca zbiór plików, które wypisała, a z podaną częścią tylko pliki z jej katalogu.
+        Brak gita i katalog poza repozytorium gita kończą się błędem GitError, a nie surowym wyjątkiem z subprocess.
+        """
+        pathspec = [str(project_part)] if project_part is not None else []
+        command = ["git", "-C", str(target_dir), *command_args, "--", *pathspec]
 
-    def _list_files(self, target_dir: Path, excluded: set[Path] | None = None, project_part: ProjectPart | str = "") -> list[Path]:
+        try:
+            result = subprocess.run(command, capture_output=True, check=True, encoding="utf-8")
+        except FileNotFoundError as error:
+            raise GitError("git is not installed or not available in PATH") from error
+        except subprocess.CalledProcessError as error:
+            raise GitError(f"command failed in {target_dir}: {error.stderr.strip()}") from error
+
+        return {Path(path) for path in result.stdout.split("\0") if path}
+
+    def _list_files(self, target_dir: Path, excluded: set[Path] | None = None, project_part: ProjectPart | None = None) -> list[Path]:
         """
         Wywołuje dwie komendy:
         - wypisującą pliki obserwowane przez gita dla odpowiednich części projektu
@@ -49,9 +61,9 @@ class Planner:
         od niego zbiór plików wypisanych przez drugą komendę oraz zbiór plików wyłączonych z kopiowania.
         Zwraca ostateczną listę plików ze zbioru.
         """
-        excluded_files = {project_part / file for file in excluded} if excluded is not None else set()
-        files_to_keep = self._execute_command(target_dir, GIT_COMMAND_LIST_FILES, project_part)
-        files_to_exclude = self._execute_command(target_dir, GIT_COMMAND_LIST_FILES_TO_EXCLUDE, project_part)
+        excluded_files = {project_part / file for file in excluded} if excluded is not None and project_part is not None else set()
+        files_to_keep = self._execute_command(target_dir, GIT_LIST_FILES_ARGS, project_part)
+        files_to_exclude = self._execute_command(target_dir, GIT_LIST_DELETED_FILES_ARGS, project_part)
 
         return sorted(files_to_keep - files_to_exclude - excluded_files)
 

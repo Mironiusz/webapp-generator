@@ -11,6 +11,10 @@ class TemplatePackType(StrEnum):
     FRONTEND = "frontend"
 
 
+TYPE_REQUIRED_PORTS = {TemplatePackType.FRONTEND: [ProjectPart.FRONTEND], TemplatePackType.BACKEND_DB: [ProjectPart.BACKEND]}
+TYPE_ALLOWED_PORTS = {TemplatePackType.FRONTEND: [ProjectPart.FRONTEND], TemplatePackType.BACKEND_DB: [ProjectPart.BACKEND, ProjectPart.DATABASE]}
+
+
 class ManifestStability(StrEnum):
     """Możliwe poziomy stabilności template packa."""
 

@@ -95,14 +95,22 @@ class Validator:
             raise InvalidConfigurationError(f"You do not have write permissions to create your project in {target_dir}")
 
     def _check_project_dir(self) -> None:
-        """Sprawdza, czy katalog projektu nie istnieje albo jest pusty."""
+        """
+        Sprawdza, czy katalog projektu nie istnieje albo jest pusty.
+        Katalog projektu, którego zawartości nie da się odczytać, kończy się błędem InvalidConfigurationError.
+        """
         project_dir = self.normalized_config.project.output_dir / self.normalized_config.project.name
         logger.debug("Project dir: %s", project_dir)
 
         if os.path.lexists(project_dir) and not os.path.isdir(project_dir):
             raise InvalidConfigurationError(f"Project path {project_dir} exists but is not a directory")
 
-        if os.path.isdir(project_dir) and any(project_dir.iterdir()):
+        try:
+            is_not_empty = os.path.isdir(project_dir) and any(project_dir.iterdir())
+        except PermissionError as e:
+            raise InvalidConfigurationError(f"Your project directory {project_dir} cannot be read") from e
+
+        if is_not_empty:
             raise InvalidConfigurationError(f"Your project directory {project_dir} is not empty")
 
     def run_validation(self) -> None:

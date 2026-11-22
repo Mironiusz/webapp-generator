@@ -67,3 +67,7 @@ Planem na dzisiaj jest ukończenie normalizacji, walidacji, szkielet przebiegu c
 Przez ten weekend postanowiłem dopiąć generation plan i postawić szkielet pipelinu. Przy okazji zaktualizowałem backlog.
 
 Kolejnym krokiem jest dla mnie rozpoczęcie pisania testów generatora.
+
+## 21.11.2026, 22.11.2026
+
+Przez ten weekend ukończyłem wszystkie brakujące testy i mogę w kolejny kontynuować zwykłą implementację. Od teraz testy będą w moim DoD i będę je pisał na bieżąco.

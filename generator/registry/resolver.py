@@ -1,8 +1,9 @@
 from pathlib import Path
 
+from generator.common.errors import InvalidTemplatePackError
 from generator.common.schema import ProjectPart
 from generator.registry.loader import Loader
-from generator.registry.schema import Manifest, TemplatePack
+from generator.registry.schema import TYPE_ALLOWED_PORTS, TYPE_REQUIRED_PORTS, Manifest, TemplatePack
 from generator.settings.config import TEMPLATE_PACKS_PATH
 from generator.settings.logger import get_logger
 
@@ -40,7 +41,10 @@ class Resolver:
         return [part for part in manifest.ports if not (template_dir / part).is_dir()]
 
     def get_template_packs(self) -> dict[str, TemplatePack]:
-        """Zwraca słownik nazwa packa -> wczytany manifest wraz z nazwą packa i ścieżką do katalogu /template, który jest w packu."""
+        """
+        Zwraca słownik nazwa packa -> wczytany manifest wraz z nazwą packa i ścieżką do katalogu /template, który jest w packu.
+        Pack bez katalogu template, contributions albo katalogu którejś z części z manifestu, a także pack z niepoprawnym manifestem, przerywa tworzenie rejestru błędem InvalidTemplatePackError.
+        """
         template_packs: dict[str, TemplatePack] = {}
         loader = Loader()
 
@@ -49,19 +53,29 @@ class Resolver:
             contributions_dir = pack_dir / TEMPLATE_PACK_CONTRIBUTIONS_NAME
 
             if not template_dir.is_dir():
-                logger.warning("Template pack %s does not have a /%s dir, so it was not loaded", pack_name, TEMPLATE_PACK_TEMPLATE_NAME)
-                continue
+                raise InvalidTemplatePackError(pack_name, f"Missing /{TEMPLATE_PACK_TEMPLATE_NAME} dir")
 
             if not contributions_dir.is_dir():
-                logger.warning("Template pack %s does not have a /%s dir, so it was not loaded", pack_name, TEMPLATE_PACK_CONTRIBUTIONS_NAME)
-                continue
+                raise InvalidTemplatePackError(pack_name, f"Missing /{TEMPLATE_PACK_CONTRIBUTIONS_NAME} dir")
 
             manifest = loader.get_manifest(pack_dir / MANIFEST_FILE_NAME)
 
+            for part in TYPE_REQUIRED_PORTS[manifest.type]:
+                if part not in manifest.ports:
+                    raise InvalidTemplatePackError(pack_name, f"Manifest does not declare a port for its main part: {part}")
+
+            for key in manifest.ports:
+                if key not in TYPE_ALLOWED_PORTS[manifest.type]:
+                    allowed_parts = ", ".join(TYPE_ALLOWED_PORTS[manifest.type])
+                    raise InvalidTemplatePackError(pack_name, f"Manifest declares a port for part {key}, but a {manifest.type} template pack may declare ports only for: {allowed_parts}")
+
+            for part in manifest.required_envs:
+                if part not in manifest.ports:
+                    raise InvalidTemplatePackError(pack_name, f"Manifest declares required_envs for part {part} without declaring a port for it")
+
             missing_parts = self._get_missing_parts(template_dir, manifest)
             if missing_parts:
-                logger.warning("Template pack %s does not have dirs for parts: %s, so it was not loaded", pack_name, ", ".join(missing_parts))
-                continue
+                raise InvalidTemplatePackError(pack_name, f"Missing dirs for parts in /{TEMPLATE_PACK_TEMPLATE_NAME}: {', '.join(missing_parts)}")
 
             template_packs[pack_name] = TemplatePack(name=pack_name, path=template_dir, manifest=manifest)
 

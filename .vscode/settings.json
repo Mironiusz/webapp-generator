@@ -16,5 +16,6 @@
   "ruff.configurationPreference": "filesystemFirst",
 
   "python.testing.pytestEnabled": true,
-  "python.testing.unittestEnabled": false
+  "python.testing.unittestEnabled": false,
+  "python.testing.pytestArgs": ["-o", "log_cli=true", "--log-cli-level=WARNING"]
 }

@@ -597,7 +597,7 @@ Konflikt portów oznacza, że dwie części projektu mają ten sam port hosta. P
 
 ### 10.7 Konfiguracja środowiskowa
 
-Sekrety można tutaj podać, a brakujące generator losuje osobno dla każdego projektu. Każdy template pack może oczekiwać zmiennych środowiskowych. Wartości są podawane osobno dla każdej części projektu i trafiają do jej własnego pliku .env. Zmienne, których nie wymaga żaden z wybranych template packów, są pomijane z ostrzeżeniem. Każda istniejąca część projektu ma w znormalizowanej konfiguracji swoją sekcję zmiennych, nawet pustą, a część, która nie istnieje, nie ma jej wcale. Nazwy i wartości zmiennych muszą spełniać reguły opisane w specyfikacji.
+Sekrety można tutaj podać, a brakujące generator losuje osobno dla każdego projektu. Każdy template pack może oczekiwać zmiennych środowiskowych. Wartości są podawane osobno dla każdej części projektu i trafiają do jej własnego pliku .env. Sekret o tej samej nazwie może być wymagany w kilku częściach projektu, np. hasło bazy danych wymagane przez backend i database. Część, w której go nie podano, dostaje wartość podaną w innej części, a jeśli nie podano jej nigdzie, sekret jest losowany raz i ma tę samą wartość we wszystkich tych częściach. Podanie dla takiego sekretu różnych wartości w kilku częściach kończy się błędem. Zmienne, których nie wymaga żaden z wybranych template packów, są pomijane z ostrzeżeniem. Każda istniejąca część projektu ma w znormalizowanej konfiguracji swoją sekcję zmiennych, nawet pustą, a część, która nie istnieje, nie ma jej wcale. Nazwy i wartości zmiennych muszą spełniać reguły opisane w specyfikacji.
 
 ### 10.8 Wartości domyślne
 
@@ -704,7 +704,7 @@ Nazwy sekretów w required_envs spełniają te same reguły co nazwy zmiennych w
 
 Właścicielem części jest template pack, który deklaruje jej port. Każda część ma jednego właściciela. Template pack frontendu deklaruje tylko port frontendu, a template pack backend-db port backendu i opcjonalnie bazy danych. Te reguły zależą wyłącznie od typu template packa, więc manifest, który deklaruje port innej części albo nie deklaruje portu swojej głównej części, jest niepoprawny, a tworzenie rejestru template packów kończy się błędem. Dzięki temu dwa template packi nigdy nie deklarują portu tej samej części.
 
-Template pack ma w katalogu template katalog każdej swojej części. Brak katalogu zadeklarowanej części sprawia, że template pack jest pomijany z ostrzeżeniem przy tworzeniu rejestru template packów. Template pack może deklarować required_envs tylko dla części, których jest właścicielem.
+Template pack ma w katalogu template katalog każdej swojej części. Template pack bez katalogu którejś z zadeklarowanych części jest niepoprawny, a tworzenie rejestru template packów kończy się błędem. Template pack może deklarować required_envs tylko dla części, których jest właścicielem.
 
 Sposób uruchomienia testów nie jest częścią manifestu. Każdy template pack musi dostarczać makefile z targetem test, który uruchamia jego testy. Makefile leży w katalogu /frontend albo /backend, bo root katalogu template nie trafia do projektu. Template pack frontendu dostarcza też target happy-path, który uruchamia test happy path na działającym projekcie.
 
@@ -732,7 +732,7 @@ Zawiera framework z backend-db stackiem. Jest wymagany do każdego projektu.
 
 Rejestr jest tworzony podczas każdego wykonania programu. Wszystkie dostępne template packi znajdujące się w katalogu template_packs są sprawdzane, a dane pobierane z ich manifestów. Na tej podstawie następuje kategoryzacja.
 
-Identyfikatorem template packa jest nazwa jego katalogu. Katalog bez pliku manifest.yaml albo bez katalogu template jest pomijany z ostrzeżeniem. Niepoprawny manifest, w tym manifest łamiący reguły właściciela części z 13.4, przerywa działanie generatora błędem. Template pack bez katalogu którejś z zadeklarowanych części jest pomijany z ostrzeżeniem.
+Identyfikatorem template packa jest nazwa jego katalogu. Template packiem jest każdy katalog z plikiem manifest.yaml, a katalog bez tego pliku jest pomijany z ostrzeżeniem. Template pack jest niepoprawny, jeśli brakuje w nim katalogu template, katalogu contributions albo katalogu którejś z zadeklarowanych części. Niepoprawny jest też template pack z niepoprawnym manifestem, w tym z manifestem łamiącym reguły właściciela części z 13.4. Niepoprawny template pack przerywa działanie generatora błędem, nawet jeśli pozostałe template packi są poprawne. Brakujący katalog albo błąd w manifeście to błąd autora template packa, a pominięcie takiego template packa ukryłoby przyczynę i skończyłoby się dopiero błędem o nieistniejącym template packu.
 
 #### 13.7.2 Dobór template packów
 

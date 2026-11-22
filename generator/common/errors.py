@@ -60,3 +60,11 @@ class InvalidConfigurationError(GeneratorError):
         self.reason = reason
 
         super().__init__(f"Configuration you chose is invalid: {reason}")
+
+
+class GitError(GeneratorError):
+    """Generator nie mógł wypisać plików template packa przez gita, np. bo git nie jest zainstalowany albo pack nie leży w repozytorium gita."""
+
+    def __init__(self, reason: str) -> None:
+        self.reason = reason
+        super().__init__(f"Git failed: {reason}")

@@ -72,10 +72,10 @@ Te pliki pozwolą mi łatwiej układać sobie pracę krok po kroku i dzielić j�
 - [x] Odczyt manifestu
 - [x] Normalizacja konifguracji (pełne 6.5)
 - [x] Walidacja konfiguracji (pełne 6.6)
-- [ ] Obsługa dla Django, by sekret o tej samej nazwie w różnych częściach projektu miał taką samą wartość
-- [ ] Sprawdzanie, że każda część ma jednego właściciela i może deklarować envy tylko gdy deklaruje porty
+- [x] Obsługa dla Django, by sekret o tej samej nazwie w różnych częściach projektu miał taką samą wartość
+- [x] Sprawdzanie, że każda część ma jednego właściciela i może deklarować envy tylko gdy deklaruje porty
 - [x] Pominięcie ładowania, gdy katalog template nie ma katalogu zadeklarowanej części (architektura 13.4)
-- [ ] Normalizacja bez łączenia sekretów z kilku manifestów i bez pomijania sekretów części bez portu
+- [x] Normalizacja bez łączenia sekretów z kilku manifestów i bez pomijania sekretów części bez portu
 
 #### Pipeline
 
@@ -144,10 +144,11 @@ Te pliki pozwolą mi łatwiej układać sobie pracę krok po kroku i dzielić j�
 
 #### Testy generatora, potem testy razem z implementacją
 
-- [ ] Testy wczytywania konfiguracji
-- [ ] Testy normalizacji konfiguracji
-- [ ] Testy walidacji konfiguracji
-- [ ] Testy tworzenia generation planu
+- [x] Testy rejestru
+- [x] Testy wczytywania konfiguracji
+- [x] Testy normalizacji konfiguracji
+- [x] Testy walidacji konfiguracji
+- [x] Testy tworzenia generation planu
 - [ ] Testy kontraktów wywoływane z generatora
 
 #### Pozostałe

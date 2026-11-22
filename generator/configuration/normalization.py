@@ -3,6 +3,7 @@ from collections.abc import Mapping
 
 import yaml
 
+from generator.common.errors import InvalidConfigurationError
 from generator.common.schema import EnvValue, Port, ProjectPart
 from generator.configuration.schema import ConfigFile, NormalizedConfig
 from generator.registry.schema import Manifest
@@ -38,18 +39,12 @@ class Normalizer:
     def _get_required_env_names(self) -> dict[ProjectPart, list[str]]:
         """
         Zbiera nazwy zmiennych środowiskowych wymaganych przez manifesty wybranych template packów.
-        Nazwy z kilku manifestów są łączone bez powtórzeń, w kolejności z manifestów.
         Każda część projektu ma wpis, nawet z pustą listą.
-        Zmienne wymagane dla części projektu bez portu są pomijane.
         """
         required_env_names: dict[ProjectPart, list[str]] = {realm: [] for realm in self._get_default_ports()}
         for manifest in self.manifests:
             for realm, env_names in manifest.required_envs.items():
-                if realm not in required_env_names:
-                    continue
-                for env_name in env_names:
-                    if env_name not in required_env_names[realm]:
-                        required_env_names[realm].append(env_name)
+                required_env_names[realm].extend(env_names)
 
         return required_env_names
 
@@ -84,28 +79,32 @@ class Normalizer:
         Uzupełnia zmienne środowiskowe sekretami wymaganymi przez manifesty wybranych template packów.
         Każda część projektu, która ma port, dostaje swoją sekcję zmiennych, nawet pustą.
         Wymagana zmienna podana przez użytkownika zostaje bez zmian.
-        Niepodany sekret wymagany przez manifest jest losowany.
+        Sekret niepodany w części dostaje wartość podaną dla niego w innej części, która go wymaga.
+        Sekret niepodany nigdzie jest losowany raz i ma tę samą wartość we wszystkich częściach, które go wymagają.
+        Różne wartości tego samego sekretu podane w kilku częściach kończą się błędem InvalidConfigurationError.
         Zmienna, której nie wymaga żaden z manifestów, jest pomijana z ostrzeżeniem.
         """
         config_file_envs = self.config_file.envs or {}
         required_env_names = self._get_required_env_names()
+        drawn_envs: dict[str, EnvValue] = {}
+        target_envs: dict[ProjectPart, dict[str, EnvValue]] = {}
 
         for realm, realm_envs in config_file_envs.items():
             for env_name in sorted(realm_envs.keys() - required_env_names.get(realm, [])):
                 logger.warning("Ignoring env %s for %s, no selected template pack requires it", env_name, realm)
+            for env_name, env_value in realm_envs.items():
+                if env_name not in drawn_envs:
+                    drawn_envs[env_name] = env_value
+                elif drawn_envs[env_name] != env_value:
+                    raise InvalidConfigurationError(f"Envs with key {env_name} got different values from user")
 
-        target_envs: dict[ProjectPart, dict[str, EnvValue]] = {}
-        for realm, env_names in required_env_names.items():
-            realm_envs = config_file_envs.get(realm, {})
-
-            target_realm_envs: dict[str, EnvValue] = {}
+        for env_names in required_env_names.values():
             for env_name in env_names:
-                if env_name in realm_envs:
-                    target_realm_envs[env_name] = realm_envs[env_name]
-                else:
-                    target_realm_envs[env_name] = EnvValue(secrets.token_urlsafe(32))
+                if env_name not in drawn_envs:
+                    drawn_envs[env_name] = EnvValue(secrets.token_urlsafe(32))
 
-            target_envs[realm] = target_realm_envs
+        for realm, env_names in required_env_names.items():
+            target_envs[realm] = {env_name: drawn_envs[env_name] for env_name in env_names}
 
         return target_envs
 
