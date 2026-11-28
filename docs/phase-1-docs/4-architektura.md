@@ -1,6 +1,6 @@
 # Architektura
 
-Stan: 07.11.2026
+Stan: 28.11.2026
 
 ## 1 Wstęp
 
@@ -35,7 +35,7 @@ Skrócony przepływ od uruchomienia generatora do gotowego projektu:
 6. Wygenerowany projekt jest samodzielny
    Po jednorazowym wygenerowaniu projekt nie potrzebuje generatora do dalszego funkcjonowania.
 7. Idempotentność i staging
-   Nieudana generacja nie może zostawić pozostałości w katalogu docelowym. Ponowne uruchomienie generatora dla tej samej konfiguracji powinno prowadzić do tej samej struktury projektu i nie może uszkadzać istniejącego wyniku. Każde uruchomienie generatora zaczyna od zera w nowym stagingu, a po błędzie generator sprząta cały run.
+   Nieudana generacja nie może zostawić pozostałości w katalogu docelowym. Ponowne uruchomienie generatora dla tej samej konfiguracji powinno prowadzić do tej samej struktury projektu i nie może uszkadzać istniejącego wyniku. Każde uruchomienie generatora zaczyna od zera w pustym stagingu, a po błędzie generator sprząta cały run.
 
 ### 1.4 Relacja architektury do specyfikacji i kryteriów akceptacyjnych
 
@@ -184,7 +184,7 @@ Wymagana zmienna środowiskowa części projektu, zadeklarowana w manifeście te
 
 ### 2.25 Run
 
-Jedno uruchomienie generatora, od wczytania konfiguracji do finalizacji albo cleanupu. Każdy run ma własny katalog stagingu i własny projekt Docker Compose.
+Jedno uruchomienie generatora, od wczytania konfiguracji do finalizacji albo cleanupu. Wszystkie runy używają tego samego katalogu stagingu i tego samego projektu Docker Compose, więc generator wykonuje jeden run jednocześnie.
 
 ## 3 Ogólny model działania generatora
 
@@ -299,7 +299,6 @@ Core jest głównym modułem sterującym generatora. Core nie może znać szczeg
 - planowanie
 - zarządzanie wykonaniem kroków pipeline'u
 - obsługa błędów
-- przekazanie wyniku do outputu
 - zebranie statystyk
 
 Dzięki temu, w przypadku rozszerzania o kolejne technologie, core nie powinien wymagać istotnych modyfikacji.
@@ -329,10 +328,10 @@ Output odpowiada za operacje na plikach i katalogach poza samym renderowaniem te
 
 Zadania outputu:
 
-- utworzenie pustego katalogu stagingu dla runa
+- utworzenie pustego katalogu stagingu na początku runa
 - zapis plików środowiskowych (14.5)
 - przeniesienie zweryfikowanego projektu do katalogu projektu (9.4)
-- wykonanie cleanupu runa na polecenie core (sekcja 8)
+- wykonanie cleanupu na polecenie core i na początku runa (sekcja 8)
 
 ### 5.7 Weryfikacja
 
@@ -357,7 +356,6 @@ Core orkiestruje:
 - budowanie planu generacji
 - zarządzanie wykonaniem kroków pipeline'u
 - obsługę błędów
-- przekazanie wyniku do outputu
 - zebranie statystyk
 
 ### 6.2 Czego core nie powinien zawierać
@@ -385,8 +383,10 @@ Po zakończeniu kreatora, przed normalizacją, CLI zapisuje odpowiedzi jako plik
 CLI wyświetla użytkownikowi:
 
 - postęp generacji
-- błędy w procesie generacji
+- błędy i ostrzeżenia w procesie generacji
 - statystyki z procesu generacji
+
+Postępem pipeline'u jest numer i nazwa kroku, wyświetlane przed jego rozpoczęciem.
 
 ### 6.4 Ładowanie konfiguracji
 
@@ -430,9 +430,19 @@ Pipeline wykonuje kroki z parametrami z planu generacji. Core zarządza przebieg
 
 Krok jest uznawany za ukończony dopiero po pełnym sukcesie. W przeciwnym wypadku core przerywa generację i uruchamia cleanup.
 
+Wyjątkiem jest krok 14. Po udanym kroku 13 zweryfikowany projekt jest już w katalogu projektu, a cleanup go nie rusza, bo kopia tymczasowa już nie istnieje. Dlatego błąd albo przerwanie w kroku 14 nie oznacza nieudanej generacji. Core uruchamia wtedy cleanup. Jeśli cleanup też nie usunie stagingu, użytkownik dostaje ostrzeżenie, że staging nie został usunięty, a usunie go kolejny run (8.4).
+
 ### 6.10 Obsługa błędów i przerwania generacji
 
-Jeśli wystąpi błąd, pipeline przekazuje informację o błędzie do core. Core zatrzymuje przechodzenie do kolejnych kroków, przekazuje informację o błędzie do statystyk i uruchamia cleanup całego runa. Tak samo core postępuje przy przerwaniu generacji przez użytkownika.
+Jeśli wystąpi błąd, pipeline przekazuje do core numer i nazwę kroku oraz treść błędu. Core zatrzymuje przechodzenie do kolejnych kroków, przekazuje informację o błędzie do statystyk, uruchamia cleanup całego runa i zwraca błąd użytkownikowi. Tak samo core postępuje przy przerwaniu generacji przez użytkownika.
+
+Błąd albo przerwanie przed pipeline'em, czyli przy tworzeniu rejestru template packów, wczytaniu danych, normalizacji, walidacji albo planowaniu, nie uruchamia cleanupu, bo nic jeszcze nie powstało. Statystyki dostają wtedy etap, na którym wystąpił błąd.
+
+Rodzaj błędu wpływa tylko na komunikat dla użytkownika, a nie na cleanup. Błąd przewidziany, np. nieudany build, test albo brak uprawnień do katalogu, kończy się komunikatem z przyczyną. Błąd nieprzewidziany, czyli błąd w kodzie generatora, kończy się komunikatem o błędzie wewnętrznym, a pełny ślad stosu trafia do pliku logu. Przerwanie przez użytkownika kończy się komunikatem o przerwaniu generacji.
+
+Jeśli cleanup też zakończy się błędem albo użytkownik go przerwie, użytkownik dostaje najpierw pierwotny błąd, a potem informację, że cleanup się nie udał albo został przerwany (8.4). Kod wyjścia wynika wtedy z pierwotnego błędu.
+
+Generator kończy działanie kodem wyjścia 0 po udanej generacji, 1 po błędzie i 130 po przerwaniu przez użytkownika.
 
 ### 6.11 Zbieranie statystyk
 
@@ -458,7 +468,7 @@ Lista kroków jest stała. W zależności od wybranych template packów niektór
 
 Kroki pipeline'u:
 
-1. Utworzenie katalogu stagingu i zapis śladu runa.
+1. Cleanup pozostałości poprzedniego runa i utworzenie pustego katalogu stagingu.
 2. Skopiowanie plików całościowych z template packów.
 3. Zapis plików .env z wartościami ze znormalizowanej konfiguracji, podmiana tokenów portów w .env.local.example i utworzenie .env.local.
 4. Złożenie plików składanych z contributions i zapis stałego .gitignore w roocie projektu.
@@ -469,9 +479,11 @@ Kroki pipeline'u:
 9. Uruchomienie testów frontendu i backendu.
 10. Uruchomienie testu happy path.
 11. Zatrzymanie projektu i usunięcie jego zasobów Dockera.
-12. Kopia projektu do katalogu tymczasowego w katalogu docelowym.
+12. Zapis ścieżki kopii tymczasowej w stagingu i kopia projektu do katalogu tymczasowego w katalogu docelowym.
 13. Zmiana nazwy kopii na katalog projektu.
 14. Usunięcie katalogu stagingu.
+
+Kroki 1-4 wykonują etap generowania w katalogu roboczym, kroki 5-11 weryfikację, a kroki 12-14 finalizację (3.1).
 
 Generator nie instaluje zależności na komputerze użytkownika. Zależności instalowane są w ramach Docker builda, a pliki blokujące wersje, np. package-lock.json, są częścią template packa.
 
@@ -491,7 +503,9 @@ Krok powinien mieć określone:
 
 - co wykonuje
 - po czym poznać, że zakończył się sukcesem
-- jak posprzątać po błędzie, jeśli zostawia coś poza stagingiem i projektem Docker Compose runa
+- jak posprzątać po błędzie, jeśli zostawia coś poza stagingiem i projektem Docker Compose stagingu
+
+Krok, który się nie udał, zgłasza błąd przewidziany z przyczyną zrozumiałą dla użytkownika, np. który test nie przeszedł albo której usługi nie udało się uruchomić. Dotyczy to też błędów narzędzi, z których korzysta krok, np. Docker Compose albo systemu plików. Krok nie przepuszcza ich dalej bez opisu, bo core uznałby je za błąd nieprzewidziany (6.10).
 
 ### 7.5 Kolejność kroków pipeline'u
 
@@ -526,27 +540,33 @@ Cleanup sprawia, że nieudana albo przerwana generacja nie zostawia śladów: cz
 
 Cleanup runa:
 
-- zatrzymuje i usuwa kontenery, sieci, wolumeny i obrazy projektu Docker Compose runa
-- usuwa katalog stagingu runa
-- usuwa kopię tymczasową z katalogu docelowego, jeśli błąd wystąpił podczas finalizacji
+- zatrzymuje i usuwa kontenery, sieci i wolumeny projektu Docker Compose stagingu oraz obrazy zbudowane dla tego projektu
+- usuwa kopię tymczasową z katalogu docelowego, jeśli jej ścieżka jest zapisana w stagingu, a kopia nadal istnieje
+- usuwa katalog stagingu
 
-### 8.3 Projekt Docker Compose runa
+Cleanup jest uruchamiany przez core po błędzie lub przerwaniu generacji, a przez krok 1 na początku każdego runa.
 
-Weryfikacja uruchamia projekt w osobnym projekcie Docker Compose o nazwie unikalnej dla runa. Dzięki temu wszystkie efekty uboczne Dockera da się usunąć bez wiedzy o tym, który krok je utworzył. Obrazy budowane przez template packi nie mogą mieć stałych nazw, bo stała nazwa koliduje między projektami i wypada poza cleanup runa.
+### 8.3 Projekt Docker Compose stagingu
 
-### 8.4 Ślad runa
+Weryfikacja uruchamia projekt w projekcie Docker Compose o stałej nazwie zarezerwowanej dla generatora. Generator podaje ją jawnie w każdym wywołaniu Docker Compose. Nie biorę jej z nazwy katalogu, bo pokryłaby się z projektem użytkownika o tej samej nazwie, np. przy ponownym generowaniu projektu, który akurat działa, a cleanup usunąłby jego kontenery i wolumeny.
 
-Na początku runa generator zapisuje w stagingu dane potrzebne do cleanupu: nazwę projektu Docker Compose runa i ścieżkę kopii tymczasowej. Jeśli proces zostanie zabity, cleanup się nie wykona. Wtedy kolejne uruchomienie generatora najpierw sprząta po poprzednich runach na podstawie ich śladów, a dopiero potem zaczyna nowy run.
+Dzięki stałej nazwie wszystkie efekty uboczne Dockera da się usunąć bez wiedzy o tym, który krok je utworzył. Obrazy budowane przez template packi nie mogą mieć stałych nazw, bo stała nazwa koliduje między projektami i wypada poza cleanup.
+
+### 8.4 Cleanup na początku runa
+
+Jeśli proces zostanie zabity, cleanup się nie wykona. Dlatego każdy run zaczyna od cleanupu pozostałości poprzedniego runa. Tak samo jest, gdy użytkownik przerwie cleanup albo cleanup zakończy się błędem. Nie blokuję przerwania cleanupu, bo pozostałości i tak usunie kolejny run. Staging i projekt Docker Compose stagingu mają zawsze to samo położenie i tę samą nazwę, więc kolejny run znajduje je bez żadnego zapisu. Wyjątkiem jest kopia tymczasowa, bo katalog docelowy zależy od konfiguracji runa. Dlatego krok 12 przed kopią zapisuje w stagingu jej ścieżkę.
+
+Wspólny staging i projekt Docker Compose oznaczają, że generator wykonuje jeden run na raz. Drugi run uruchomiony w tym samym czasie usunąłby staging i kontenery pierwszego. Akceptuję to, bo generator jest narzędziem uruchamianym ręcznie przez jednego użytkownika.
 
 ## 9 Staging i output
 
 ### 9.1 Rola stagingu
 
-Staging zapewnia, że katalog docelowy nie zostaje zaśmiecony niedziałającym projektem. Staging znajduje się w katalogu TEMP generatora. Każdy run dostaje własny, pusty katalog stagingu, który po zakończeniu runa, udanym albo nie, zostaje usunięty. Gwarantuje to, że na dysku nie pozostanie żaden niesprawdzony, niedziałający efekt generacji.
+Staging zapewnia, że katalog docelowy nie zostaje zaśmiecony niedziałającym projektem. Staging znajduje się w katalogu TEMP generatora. Każdy run zaczyna od pustego katalogu stagingu, który po zakończeniu runa, udanym albo nie, zostaje usunięty. Gwarantuje to, że na dysku nie pozostanie żaden niesprawdzony, niedziałający efekt generacji.
 
 ### 9.2 Katalog roboczy generacji
 
-Katalogiem roboczym runa jest jego podkatalog w katalogu TEMP generatora.
+Katalogiem roboczym jest katalog stagingu w katalogu TEMP generatora, ten sam dla każdego runa.
 
 ### 9.3 Katalog docelowy i katalog projektu
 
@@ -618,8 +638,8 @@ Plan generacji zawiera:
 - katalog projektu
 - template pack frontendu
 - template pack backend-db
-- listę plików całościowych każdej części projektu
-- listę plików składanych z contributions
+- listę plików całościowych każdej części projektu razem z katalogiem template packa, z którego pochodzą
+- listę contributions każdego template packa razem z jego katalogiem contributions
 - porty części projektu
 - sekrety części projektu
 
@@ -785,6 +805,8 @@ Dzięki temu renderer nie podstawia w template'ach żadnych wartości, a wartoś
 
 Główny .env zawiera porty części projektu w postaci `<CZĘŚĆ>_PORT`, np. `BACKEND_PORT`, które docker-compose.yml odczytuje przez interpolację zmiennych. Nazwa projektu Docker Compose wynika z nazwy katalogu projektu.
 
+Krok zapisuje wszystkie pliki środowiskowe z końcami linii LF. Dzięki temu pliki środowiskowe wyglądają tak samo niezależnie od systemu, na którym uruchomiono generator.
+
 #### 14.5.2 .env części
 
 Plik .env każdej części tworzy generator. Zawiera tylko sekrety zdefiniowane w required_envs manifestu właściciela części, a ich wartości pochodzą z konfiguracji albo są losowane.
@@ -799,6 +821,8 @@ Plik .env każdej części tworzy generator. Zawiera tylko sekrety zdefiniowane 
 
 .env.local.example jest opcjonalny. Jeśli template pack go nie ma, .env.local nie powstaje.
 
+Krok zapisu plików środowiskowych czyta .env.local.example jako tekst w UTF-8, więc template pack musi go zapisać w tym kodowaniu. Plik w innym kodowaniu kończy krok błędem.
+
 #### 14.5.5 Tokeny portów
 
 Część projektu może potrzebować portu innej części. Backend potrzebuje portu frontendu do listy originów CORS, a frontend portu backendu do adresu API. Port jest znany dopiero ze znormalizowanej konfiguracji, a nie chcę dokładać go do .env, który ma zawierać tylko sekrety.
@@ -811,7 +835,7 @@ API__CORS_ORIGINS='["http://localhost:{{FRONTEND_PORT}}"]'
 
 Token występuje tylko w .env.local.example template packa. Krok zapisu plików środowiskowych podmienia tokeny na porty z planu generacji, zanim zapisze .env.local.example i .env.local. Generator nie zna nazw zmiennych, w których stoją tokeny, więc nie potrzebuje wiedzy o żadnej technologii.
 
-Frontend i backend są w każdym projekcie, więc ich tokeny zawsze da się podmienić. Część database istnieje tylko wtedy, gdy ma właściciela, dlatego tokenu `{{DATABASE_PORT}}` może używać tylko template pack, który jest jej właścicielem.
+Każdy template pack może używać każdego z tych tokenów. Tokeny frontendu i backendu da się podmienić zawsze, bo te części są w każdym projekcie, a token `{{DATABASE_PORT}}` tylko w projekcie, który ma część database.
 
 Jeśli po podmianie w .env.local.example zostanie jakikolwiek `{{...}}`, krok kończy się błędem. Dotyczy to zarówno tokenu części, której nie ma w projekcie, jak i literówki w nazwie tokenu.
 
@@ -819,7 +843,7 @@ Jeśli po podmianie w .env.local.example zostanie jakikolwiek `{{...}}`, krok ko
 
 Weryfikacja sprawdza w stagingu, czy wygenerowany projekt działa, zanim trafi do katalogu docelowego. Obejmuje kroki 5-11 pipeline'u z 7.2:
 
-- zbudowanie i uruchomienie projektu w projekcie Docker Compose runa
+- zbudowanie i uruchomienie projektu w projekcie Docker Compose stagingu
 - sprawdzenie, czy jednorazowe usługi inicjalizujące zakończyły się kodem 0, a backend osiągnął stan healthy na podstawie GET /health/ready
 - uruchomienie testów kontraktu HTTP API z katalogu contracts generatora
 - uruchomienie testów frontendu i backendu przez make test
@@ -830,10 +854,10 @@ Po weryfikacji pipeline wykonuje jeszcze finalizację.
 
 ## 16 Statystyki
 
-Statystyki pozwolą podsumować i porównać różne template packi. CLI pokazuje je użytkownikowi po zakończeniu generacji. Zbierane są:
+Statystyki pozwolą podsumować i porównać różne template packi. CLI pokazuje je użytkownikowi po zakończeniu generacji, udanej albo nie. Zbierane są:
 
 - czas całej generacji
-- czas poszczególnych etapów i kroków pipeline'u
+- czas poszczególnych etapów i kroków pipeline'u, także tego, na którym wystąpił błąd
 - wybrana kombinacja technologiczna
 - liczba wygenerowanych plików
 - liczba użytych template packów
@@ -848,11 +872,15 @@ Statystyki pozwolą podsumować i porównać różne template packi. CLI pokazuj
 |  |--/common
 |  |--/configuration
 |  |--/core
+|  |--/output
+|  |--/pipeline
+|  |--/planning
 |  |--/registry
 |  |--/settings
 |  |--/verification
 |--/template_packs
 |--/contracts
+|--/tests
 |--/docs
 |--/docker
 |--/TEMP
@@ -865,6 +893,7 @@ Statystyki pozwolą podsumować i porównać różne template packi. CLI pokazuj
 |--.env.example
 |--README.md
 |--.gitignore
+|--.gitattributes
 |--.dockerignore
 ```
 
@@ -941,7 +970,7 @@ Za spełnienie kryteriów dotyczących idempotentności odpowiadają pipeline, s
 
 Pipeline wykonuje generację jako uporządkowaną listę kroków. Krok zostaje uznany za zakończony dopiero po pełnym sukcesie. Jeśli krok zakończy się błędem, core przerywa generację i uruchamia cleanup całego runa.
 
-Każdy run zaczyna od pustego stagingu, więc ponowne uruchomienie generatora nie zależy od wyniku poprzedniego.
+Każdy run zaczyna od cleanupu pozostałości poprzedniego runa i pustego stagingu, więc ponowne uruchomienie generatora nie zależy od wyniku poprzedniego.
 
 Staging chroni katalog docelowy przed częściowo wygenerowanym projektem. Projekt trafia do katalogu docelowego dopiero po zakończeniu generacji i pozytywnej weryfikacji. Dzięki temu nieudana generacja nie powinna zostawić uszkodzonego wyniku w katalogu docelowym.
 

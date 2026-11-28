@@ -1,6 +1,6 @@
 # Stan
 
-02.11.2026
+28.11.2026
 
 ## Po co
 
@@ -74,7 +74,7 @@ Te pliki pozwolą mi łatwiej układać sobie pracę krok po kroku i dzielić j�
 - [x] Walidacja konfiguracji (pełne 6.6)
 - [x] Obsługa dla Django, by sekret o tej samej nazwie w różnych częściach projektu miał taką samą wartość
 - [x] Sprawdzanie, że każda część ma jednego właściciela i może deklarować envy tylko gdy deklaruje porty
-- [x] Pominięcie ładowania, gdy katalog template nie ma katalogu zadeklarowanej części (architektura 13.4)
+- [x] Błąd ładowania, gdy katalog template nie ma katalogu zadeklarowanej części (architektura 13.4)
 - [x] Normalizacja bez łączenia sekretów z kilku manifestów i bez pomijania sekretów części bez portu
 
 #### Pipeline
@@ -94,6 +94,7 @@ Te pliki pozwolą mi łatwiej układać sobie pracę krok po kroku i dzielić j�
 - [ ] nowy projekt Nuxta
 - [ ] wybór docelowego układu plików i modułów
 - [ ] routing
+- [ ] Forma packa Nuxta
 
 #### Strony bez backendu
 
@@ -153,30 +154,31 @@ Te pliki pozwolą mi łatwiej układać sobie pracę krok po kroku i dzielić j�
 
 #### Pozostałe
 
+- [x] Przerwanie generacji po błędzie kroku
 - [ ] Format i sklejanie plików contributions: zasady
 - [ ] Procedura cleanupu stagingu
-- [ ] Cleanup po błędzie w kroku, po ctrl+c oraz na początku uruchomienia, jeśli katalog nie jest pusty
+- [x] Cleanup po błędzie w kroku, po ctrl+c oraz na początku uruchomienia, jeśli katalog nie jest pusty
 - [ ] Dokumentacja generatora
 
 #### Implementacja budujących kroków pipelinu
 
-- [ ] Pipeline krok 1
-- [ ] Pipeline krok 2
-- [ ] Pipeline krok 3
+- [x] Pipeline krok 1
+- [x] Pipeline krok 2
+- [x] Pipeline krok 3
 - [ ] Pipeline krok 4
+- [ ] Pipeline krok 12
+- [ ] Pipeline krok 13
+- [ ] Pipeline krok 14
 
 #### Implementacja pozostałych kroków pipelinu
 
 - [ ] Pipeline krok 5
 - [ ] Pipeline krok 6
+- [ ] Pipeline krok 11
 - [ ] Pipeline krok 7
 - [ ] Pipeline krok 8
 - [ ] Pipeline krok 9
 - [ ] Pipeline krok 10
-- [ ] Pipeline krok 11
-- [ ] Pipeline krok 12
-- [ ] Pipeline krok 13
-- [ ] Pipeline krok 14
 
 #### CLI
 
@@ -185,6 +187,7 @@ Te pliki pozwolą mi łatwiej układać sobie pracę krok po kroku i dzielić j�
 - [ ] Zapis odpowiedzi kreatora jako plik konfiguracyjny
 - [ ] Obsługa przejścia przez cały proces przez CLI
 - [ ] Flaga --force
+- [x] Kody wyjścia generatora
 
 #### Statistics
 

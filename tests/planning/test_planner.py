@@ -40,6 +40,32 @@ def test_create_generation_plan_lists_full_files_with_project_paths(normalized_c
     assert get_full_files(plan) == {part: set(paths) for part, paths in FULL_FILES.items()}
 
 
+def test_create_generation_plan_takes_part_files_from_template_dir_of_part_owner(normalized_config_data, available_packs):
+    """
+    Sprawdza, czy źródłem plików całościowych każdej części jest katalog template packa, który jest jej właścicielem (arch 11.1, 11.2, 13.4).
+    Pliki części database pochodzą więc z packa backend-db, tak samo jak pliki backendu.
+    """
+    frontend_pack = available_packs[normalized_config_data["frontend"]]
+    backend_pack = available_packs[normalized_config_data["backend"]]
+
+    plan = create_plan(normalized_config_data, available_packs)
+
+    assert {part: source_files.source_dir for part, source_files in plan.full_files.items()} == {"frontend": frontend_pack.path, "backend": backend_pack.path, "database": backend_pack.path}
+
+
+def test_create_generation_plan_takes_contributions_from_contributions_dir_of_each_pack(normalized_config_data, available_packs):
+    """Sprawdza, czy źródłem contributions każdego wybranego template packa jest jego katalog contributions, leżący obok katalogu template (arch 11.1, 11.2, 13.2)."""
+    frontend_pack = available_packs[normalized_config_data["frontend"]]
+    backend_pack = available_packs[normalized_config_data["backend"]]
+
+    plan = create_plan(normalized_config_data, available_packs)
+
+    assert {pack_type: source_files.source_dir for pack_type, source_files in plan.contribution_files.items()} == {
+        "frontend": frontend_pack.path.parent / "contributions",
+        "backend-db": backend_pack.path.parent / "contributions",
+    }
+
+
 @pytest.mark.parametrize("ports", [{"frontend": 3000, "backend": 8000, "database": 5432}, {"frontend": 3000, "backend": 8000}])
 def test_create_generation_plan_lists_database_files_only_when_database_exists(normalized_config_data, available_packs, pack_file_factory, ports):
     """
@@ -72,7 +98,7 @@ def test_create_generation_plan_returns_sorted_file_lists(normalized_config_data
 
     plan = create_plan(normalized_config_data, available_packs)
 
-    assert dict(plan.full_files) == {part: sorted(Path(path) for path in paths) for part, paths in files.items()}
+    assert {part: source_files.files for part, source_files in plan.full_files.items()} == {part: sorted(Path(path) for path in paths) for part, paths in files.items()}
 
 
 def test_create_generation_plan_is_deterministic(normalized_config_data, available_packs, pack_file_factory):

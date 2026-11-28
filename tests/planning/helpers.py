@@ -13,4 +13,4 @@ def create_plan(normalized_config_data: dict[str, Any], available_packs: dict[st
 
 def get_full_files(plan: GenerationPlan) -> dict[str, set[str]]:
     """Zwraca pliki całościowe planu jako zbiory ścieżek z ukośnikami /, żeby dało się je porównać ze zwykłymi danymi testu niezależnie od kolejności i systemu."""
-    return {str(part): {path.as_posix() for path in paths} for part, paths in plan.full_files.items()}
+    return {str(part): {path.as_posix() for path in source_files.files} for part, source_files in plan.full_files.items()}

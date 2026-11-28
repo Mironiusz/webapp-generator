@@ -7,7 +7,7 @@ import yaml
 from generator.common.errors import GitError
 from generator.common.schema import ProjectPart
 from generator.configuration.schema import NormalizedConfig
-from generator.planning.schema import GenerationPlan
+from generator.planning.schema import GenerationPlan, SourceFiles
 from generator.registry.resolver import TEMPLATE_PACK_CONTRIBUTIONS_NAME
 from generator.registry.schema import TemplatePack, TemplatePackType
 from generator.settings.logger import get_logger
@@ -67,10 +67,11 @@ class Planner:
 
         return sorted(files_to_keep - files_to_exclude - excluded_files)
 
-    def _get_full_files(self) -> Mapping[ProjectPart, list[Path]]:
+    def _get_full_files(self) -> Mapping[ProjectPart, SourceFiles]:
         """
-        Zbiera pliki całościowe wybranych template packów.
+        Zbiera pliki całościowe wybranych template packów razem z katalogiem template, z którego pochodzi każda część.
         Plikami całościowymi są pliki z katalogów części, które git śledzi, oraz nowe pliki, których git nie ignoruje, bez plików usuniętych z dysku.
+        Katalogiem części jest katalog template packa, który jest jej właścicielem, więc część database pochodzi z packa backend-db.
         Lista jest posortowana, żeby plan był zawsze taki sam.
         """
         project_parts_path: dict[ProjectPart, Path] = {}
@@ -79,23 +80,23 @@ class Planner:
         if ProjectPart.DATABASE in self.config.ports:
             project_parts_path[ProjectPart.DATABASE] = self.available_packs[self.config.backend].path
 
-        result_file_lists: dict[ProjectPart, list[Path]] = {}
+        result_source_files: dict[ProjectPart, SourceFiles] = {}
         for project_part, project_part_path in project_parts_path.items():
-            result_file_lists[project_part] = self._list_files(project_part_path, EXCLUDED_FULL_FILES, project_part)
+            result_source_files[project_part] = SourceFiles(source_dir=project_part_path, files=self._list_files(project_part_path, EXCLUDED_FULL_FILES, project_part))
 
-        return result_file_lists
+        return result_source_files
 
-    def _get_contribution_files(self) -> Mapping[TemplatePackType, list[Path]]:
-        """Zbiera pliki składane w roocie projektu razem z contributions wybranych template packów, z których powstają."""
+    def _get_contribution_files(self) -> Mapping[TemplatePackType, SourceFiles]:
+        """Zbiera contributions wybranych template packów, z których powstają pliki składane w roocie projektu, razem z katalogiem contributions każdego packa."""
         template_pack_contributions_dirs: dict[TemplatePackType, Path] = {}
         template_pack_contributions_dirs[TemplatePackType.FRONTEND] = self.available_packs[self.config.frontend].path.parent / TEMPLATE_PACK_CONTRIBUTIONS_NAME
         template_pack_contributions_dirs[TemplatePackType.BACKEND_DB] = self.available_packs[self.config.backend].path.parent / TEMPLATE_PACK_CONTRIBUTIONS_NAME
 
-        result_file_lists: dict[TemplatePackType, list[Path]] = {}
+        result_source_files: dict[TemplatePackType, SourceFiles] = {}
         for template_pack_type, template_pack_contributions_dir in template_pack_contributions_dirs.items():
-            result_file_lists[template_pack_type] = self._list_files(template_pack_contributions_dir)
+            result_source_files[template_pack_type] = SourceFiles(source_dir=template_pack_contributions_dir, files=self._list_files(template_pack_contributions_dir))
 
-        return result_file_lists
+        return result_source_files
 
     def create_generation_plan(self) -> GenerationPlan:
         """Buduje plan generacji ze znormalizowanej konfiguracji i wybranych template packów."""

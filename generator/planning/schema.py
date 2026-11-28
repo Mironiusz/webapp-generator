@@ -5,6 +5,13 @@ from generator.common.schema import EnvName, EnvValue, Port, ProjectPart, Strict
 from generator.registry.schema import TemplatePack, TemplatePackType
 
 
+class SourceFiles(StrictModel):
+    """Pliki z jednego katalogu template packa razem z tym katalogiem, a ścieżki plików są względne od niego."""
+
+    source_dir: Path
+    files: list[Path]
+
+
 class GenerationPlan(StrictModel):
     """
     Plan generacji, czyli parametry dla stałej listy kroków pipeline'u.
@@ -14,7 +21,7 @@ class GenerationPlan(StrictModel):
     project_dir: Path
     frontend_template_pack: TemplatePack
     backend_template_pack: TemplatePack
-    full_files: Mapping[ProjectPart, list[Path]]
-    contribution_files: Mapping[TemplatePackType, list[Path]]
+    full_files: Mapping[ProjectPart, SourceFiles]
+    contribution_files: Mapping[TemplatePackType, SourceFiles]
     ports: Mapping[ProjectPart, Port]
     envs: Mapping[ProjectPart, Mapping[EnvName, EnvValue]]

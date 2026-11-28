@@ -68,3 +68,21 @@ class GitError(GeneratorError):
     def __init__(self, reason: str) -> None:
         self.reason = reason
         super().__init__(f"Git failed: {reason}")
+
+
+class PipelineError(GeneratorError):
+    """Podczas wykonywania pipeline'u wystąpił błąd w jednym z kroków, a kolejne nie wykonały się."""
+
+    def __init__(self, step_nr: int, step_name: str, reason: str) -> None:
+        self.step_nr = step_nr
+        self.step_name = step_name
+        self.reason = reason
+        super().__init__(f"Pipeline failed on step {step_nr}: {step_name}. Reason: {reason}")
+
+
+class CleanupError(GeneratorError):
+    """Cleanup nie usunął pozostałości runa, np. bo inny program trzyma otwarty plik w stagingu albo Docker Compose zakończył się błędem."""
+
+    def __init__(self, reason: str) -> None:
+        self.reason = reason
+        super().__init__(f"Cleanup failed: {reason}")

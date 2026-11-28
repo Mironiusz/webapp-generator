@@ -11,3 +11,13 @@ LOG_FILE_PATH = Path("log/generator.log")
 ROOT_PATH = Path(__file__).resolve().parents[2]
 
 TEMPLATE_PACKS_PATH = ROOT_PATH / "template_packs"
+
+STAGING_DIR = ROOT_PATH / "TEMP" / "staging"
+
+STAGING_COMPOSE_PROJECT_NAME = "1-webapp-gen-staging"
+
+COMPOSE_FILE_NAME = "docker-compose.yml"
+
+STAGING_METADATA_FILE_NAME = "meta.json"
+
+METADATA_TEMP_DIR_NAME = "temp_dir"

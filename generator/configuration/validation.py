@@ -1,5 +1,4 @@
 import errno
-import os
 import socket
 import sys
 import tempfile
@@ -85,10 +84,10 @@ class Validator:
         """Sprawdza, czy katalog docelowy istnieje i pozwala na zapis."""
         target_dir = self.normalized_config.project.output_dir
 
-        if os.path.lexists(target_dir) and not os.path.isdir(target_dir):
+        if target_dir.exists(follow_symlinks=False) and not target_dir.is_dir():
             raise InvalidConfigurationError(f"Target path {target_dir} exists but is not a directory")
 
-        if not os.path.isdir(target_dir):
+        if not target_dir.is_dir():
             raise InvalidConfigurationError(f"Target directory {target_dir} in your configuration does not exist")
 
         if not self._is_dir_writeable(target_dir):
@@ -102,11 +101,11 @@ class Validator:
         project_dir = self.normalized_config.project.output_dir / self.normalized_config.project.name
         logger.debug("Project dir: %s", project_dir)
 
-        if os.path.lexists(project_dir) and not os.path.isdir(project_dir):
+        if project_dir.exists(follow_symlinks=False) and not project_dir.is_dir():
             raise InvalidConfigurationError(f"Project path {project_dir} exists but is not a directory")
 
         try:
-            is_not_empty = os.path.isdir(project_dir) and any(project_dir.iterdir())
+            is_not_empty = project_dir.is_dir() and any(project_dir.iterdir())
         except PermissionError as e:
             raise InvalidConfigurationError(f"Your project directory {project_dir} cannot be read") from e
 

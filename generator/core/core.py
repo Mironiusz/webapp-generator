@@ -1,15 +1,17 @@
 from pathlib import Path
 
-from generator.common.errors import GeneratorError, InvalidTemplatePackError, UnknownTemplatePackError
+from generator.common.errors import CleanupError, InvalidTemplatePackError, UnknownTemplatePackError
 from generator.configuration.loader import Loader as ConfLoader
 from generator.configuration.normalization import Normalizer
 from generator.configuration.schema import ConfigFile, NormalizedConfig
 from generator.configuration.validation import Validator
+from generator.output.cleanup import Cleanup
 from generator.pipeline.pipeline import Pipeline
 from generator.planning.planner import Planner
 from generator.planning.schema import GenerationPlan
 from generator.registry.resolver import Resolver
 from generator.registry.schema import TemplatePack, TemplatePackType
+from generator.settings.config import STAGING_DIR
 from generator.settings.logger import get_logger
 
 logger = get_logger(__name__)
@@ -98,21 +100,48 @@ class Core:
 
         return generation_plan
 
+    def _run_cleanup_after_failure(self) -> str | None:
+        """
+        Uruchamia cleanup po błędzie albo przerwaniu kroku i zwraca opis jego niepowodzenia albo None, jeśli cleanup się udał.
+        Nie przepuszcza żadnego wyjątku, bo niepowodzenie cleanupu nie może przykryć pierwotnego błędu (6.10), a przerwanie kończy cleanup bez blokowania (8.4).
+        """
+        try:
+            Cleanup(STAGING_DIR).run_cleanup()
+        except KeyboardInterrupt:
+            return "Cleanup interrupted"
+        except CleanupError as e:
+            return str(e)
+        except Exception as e:
+            return f"Cleanup failed with an internal error: {e}"
+        return None
+
     def _run_pipeline(self, generation_plan: GenerationPlan) -> None:
-        """Przechodzi przez każdy krok pipeline'u"""
+        """
+        Wykonuje po kolei kroki pipeline'u.
+        Po błędzie albo przerwaniu kroku uruchamia cleanup całego runa i przepuszcza pierwotny wyjątek, a nieudany cleanup dopisuje do niego jako notatkę.
+        Wyjątkiem jest krok 14, bo po kroku 13 projekt jest już w katalogu projektu, więc generacja jest udana mimo błędu.
+        """
         pipeline = Pipeline(generation_plan)
         try:
-            for step in pipeline:
-                logger.debug(step)
-        except GeneratorError as e:
-            logger.error(e)
-        except BaseException as e:
-            logger.error(e)
+            for _step in pipeline:
+                pass
+        except BaseException as error:
+            cleanup_failure = self._run_cleanup_after_failure()
+            if not pipeline.project_dir_ready:
+                if cleanup_failure is not None:
+                    error.add_note(cleanup_failure)
+                raise
+            if cleanup_failure is not None:
+                logger.warning(
+                    "Project generated, but staging directory %s was not removed (%s; %s). The next run will remove it, or you can delete it manually.",
+                    STAGING_DIR,
+                    error,
+                    cleanup_failure,
+                )
+            else:
+                logger.info("Removing staging failed (%s), but cleanup removed the staging directory", error)
 
         logger.info("Pipeline ran")
-
-    def _pass_result(self) -> None:
-        logger.info("[mock] Result project passed")
 
     def _show_stats(self) -> None:
         logger.info("[mock] Stats shown")
@@ -124,5 +153,4 @@ class Core:
         config = self._validate_config(config)
         generation_plan = self._create_generation_plan(config)
         self._run_pipeline(generation_plan)
-        self._pass_result()
         self._show_stats()
