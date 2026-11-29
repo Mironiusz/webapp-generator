@@ -18,6 +18,15 @@ STAGING_COMPOSE_PROJECT_NAME = "1-webapp-gen-staging"
 
 COMPOSE_FILE_NAME = "docker-compose.yml"
 
+README_FILE_NAME = "README.md"
+
+COMPOSED_FILE_NAMES = (COMPOSE_FILE_NAME, README_FILE_NAME)
+
+ENV_FILE_NAME = ".env"
+ENV_EXAMPLE_FILE_NAME = ".env.example"
+ENV_LOCAL_FILE_NAME = ".env.local"
+ENV_LOCAL_EXAMPLE_FILE_NAME = ".env.local.example"
+
 STAGING_METADATA_FILE_NAME = "meta.json"
 
 METADATA_TEMP_DIR_NAME = "temp_dir"

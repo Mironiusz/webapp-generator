@@ -1,3 +1,5 @@
+import codecs
+
 import pytest
 
 from generator.common.errors import GeneratorError
@@ -160,6 +162,19 @@ def test_write_env_files_raises_generator_error_with_path_of_env_local_example_n
         Step3(plan_ports, plan_envs).write_env_files()
 
     assert str(env_local_example_path) in str(pr.value)
+
+
+def test_write_env_files_strips_bom_from_env_local_example(env_staging_dir, plan_ports, plan_envs):
+    """
+    Sprawdza, czy BOM z początku .env.local.example nie trafia ani do .env.local.example, ani do .env.local w stagingu (arch 14.5.4).
+    BOM dodaje np. Notatnik albo PowerShell 5 przy zapisie w UTF-8.
+    Pliki są czytane bajtowo, bo odczyt tekstowy mógłby ukryć BOM.
+    """
+    (env_staging_dir / "backend/.env.local.example").write_bytes(BACKEND_ENV_LOCAL_EXAMPLE.encode("utf-8-sig"))
+
+    Step3(plan_ports, plan_envs).write_env_files()
+
+    assert [path for path in ["backend/.env.local.example", "backend/.env.local"] if (env_staging_dir / path).read_bytes().startswith(codecs.BOM_UTF8)] == []
 
 
 def test_write_env_files_replaces_every_occurrence_of_port_token(env_staging_dir, plan_ports, plan_envs):

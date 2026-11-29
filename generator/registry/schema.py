@@ -60,7 +60,6 @@ class Manifest(StrictModel):
     database: ManifestDatabase | None = None
     stability: ManifestStability
     ports: dict[ProjectPart, Port]
-    contributions: list[str]
     required_envs: dict[ProjectPart, list[EnvName]]
 
 

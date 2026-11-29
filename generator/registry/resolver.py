@@ -4,7 +4,7 @@ from generator.common.errors import InvalidTemplatePackError
 from generator.common.schema import ProjectPart
 from generator.registry.loader import Loader
 from generator.registry.schema import TYPE_ALLOWED_PORTS, TYPE_REQUIRED_PORTS, Manifest, TemplatePack
-from generator.settings.config import TEMPLATE_PACKS_PATH
+from generator.settings.config import COMPOSE_FILE_NAME, TEMPLATE_PACKS_PATH
 from generator.settings.logger import get_logger
 
 logger = get_logger(__name__)
@@ -43,7 +43,7 @@ class Resolver:
     def get_template_packs(self) -> dict[str, TemplatePack]:
         """
         Zwraca słownik nazwa packa -> wczytany manifest wraz z nazwą packa i ścieżką do katalogu /template, który jest w packu.
-        Pack bez katalogu template, contributions albo katalogu którejś z części z manifestu, a także pack z niepoprawnym manifestem, przerywa tworzenie rejestru błędem InvalidTemplatePackError.
+        Pack bez katalogu template, contributions, pliku contributions/docker-compose.yml albo katalogu którejś z części z manifestu, a także pack z niepoprawnym manifestem, przerywa tworzenie rejestru błędem InvalidTemplatePackError.
         """
         template_packs: dict[str, TemplatePack] = {}
         loader = Loader()
@@ -57,6 +57,9 @@ class Resolver:
 
             if not contributions_dir.is_dir():
                 raise InvalidTemplatePackError(pack_name, f"Missing /{TEMPLATE_PACK_CONTRIBUTIONS_NAME} dir")
+
+            if not (contributions_dir / COMPOSE_FILE_NAME).is_file():
+                raise InvalidTemplatePackError(pack_name, f"Missing /{TEMPLATE_PACK_CONTRIBUTIONS_NAME}/{COMPOSE_FILE_NAME}")
 
             manifest = loader.get_manifest(pack_dir / MANIFEST_FILE_NAME)
 

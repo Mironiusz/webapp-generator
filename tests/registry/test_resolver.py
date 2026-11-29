@@ -74,6 +74,23 @@ def test_get_template_packs_raises_on_pack_without_template_or_contributions_dir
     assert missing_dir in exc_info.value.reason
 
 
+def test_get_template_packs_raises_on_pack_without_compose_contribution(frontend_manifest_data, pack_factory, tmp_template_packs):
+    """
+    Sprawdza, czy pack bez contributions/docker-compose.yml przerywa tworzenie rejestru błędem InvalidTemplatePackError z nazwą packa (arch 13.7.1, 13.7.2).
+    Obok leży poprawny pack, bo niepoprawny pack przerywa tworzenie rejestru także wtedy, gdy pozostałe są poprawne.
+    """
+    for pack_name in ["pack_valid", "pack_without_compose"]:
+        pack_factory(pack_name, frontend_manifest_data)
+    (tmp_template_packs / "pack_without_compose" / "contributions" / "docker-compose.yml").unlink()
+
+    resolver = Resolver()
+
+    with pytest.raises(InvalidTemplatePackError) as exc_info:
+        resolver.get_template_packs()
+    assert exc_info.value.pack_name == "pack_without_compose"
+    assert "docker-compose.yml" in exc_info.value.reason
+
+
 @pytest.mark.parametrize("missing_part", ["backend", "database"])
 def test_get_template_packs_raises_on_pack_with_missing_part_dir(backend_db_manifest_data, pack_factory, tmp_template_packs, missing_part):
     """

@@ -28,7 +28,7 @@ def pack_factory(tmp_template_packs) -> Callable[[str, dict[str, Any]], None]:
     """Zwraca funkcję budującą pack na podstawie danych manifestu i nazwy packa"""
 
     def build_pack(pack_name, manifest_data) -> None:
-        """Buduje pack na podstawie danych manifestu i nazwy packa"""
+        """Buduje pack na podstawie danych manifestu i nazwy packa, z pustą contribution do docker-compose.yml."""
         manifest_content = yaml.safe_dump(manifest_data, sort_keys=False, allow_unicode=True)
 
         pack_dir = tmp_template_packs / pack_name
@@ -36,6 +36,7 @@ def pack_factory(tmp_template_packs) -> Callable[[str, dict[str, Any]], None]:
         for part in manifest_data["ports"]:
             (pack_dir / "template" / part).mkdir()
         (pack_dir / "contributions").mkdir()
+        (pack_dir / "contributions" / "docker-compose.yml").touch()
         (pack_dir / "manifest.yaml").write_text(manifest_content, encoding="utf-8")
 
     return build_pack

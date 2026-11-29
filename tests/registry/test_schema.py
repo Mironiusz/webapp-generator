@@ -98,7 +98,6 @@ def test_manifest_rejects_invalid_required_env_name(backend_db_manifest_data, en
         "database.version",
         "stability",
         "ports",
-        "contributions",
         "required_envs",
     ],
 )

@@ -4,12 +4,13 @@ from pathlib import Path
 
 import yaml
 
-from generator.common.errors import GitError
+from generator.common.errors import GitError, InvalidTemplatePackError
 from generator.common.schema import ProjectPart
 from generator.configuration.schema import NormalizedConfig
 from generator.planning.schema import GenerationPlan, SourceFiles
 from generator.registry.resolver import TEMPLATE_PACK_CONTRIBUTIONS_NAME
 from generator.registry.schema import TemplatePack, TemplatePackType
+from generator.settings.config import COMPOSE_FILE_NAME, COMPOSED_FILE_NAMES
 from generator.settings.logger import get_logger
 
 logger = get_logger(__name__)
@@ -18,7 +19,7 @@ GIT_COMMAND_BASE = "git -C"
 GIT_LIST_FILES_ARGS = ("ls-files", "-z", "--cached", "--others", "--exclude-standard")
 GIT_LIST_DELETED_FILES_ARGS = ("ls-files", "-z", "--deleted")
 
-EXCLUDED_FULL_FILES = {Path("docker-compose.yml")}
+EXCLUDED_FULL_FILES = {Path(COMPOSE_FILE_NAME)}
 
 
 PACK_DIR_DEPTH = 2
@@ -87,14 +88,25 @@ class Planner:
         return result_source_files
 
     def _get_contribution_files(self) -> Mapping[TemplatePackType, SourceFiles]:
-        """Zbiera contributions wybranych template packów, z których powstają pliki składane w roocie projektu, razem z katalogiem contributions każdego packa."""
-        template_pack_contributions_dirs: dict[TemplatePackType, Path] = {}
-        template_pack_contributions_dirs[TemplatePackType.FRONTEND] = self.available_packs[self.config.frontend].path.parent / TEMPLATE_PACK_CONTRIBUTIONS_NAME
-        template_pack_contributions_dirs[TemplatePackType.BACKEND_DB] = self.available_packs[self.config.backend].path.parent / TEMPLATE_PACK_CONTRIBUTIONS_NAME
+        """
+        Zbiera contributions wybranych template packów, z których powstają pliki składane w roocie projektu, razem z katalogiem contributions każdego packa.
+        Plik, który nie jest żadnym z plików składanych, kończy planowanie błędem InvalidTemplatePackError z nazwą packa.
+        Nazwy są porównywane jako tekst, bo na Windowsie Path("readme.md") jest równe Path("README.md").
+        """
+        template_packs: dict[TemplatePackType, TemplatePack] = {}
+        template_packs[TemplatePackType.FRONTEND] = self.available_packs[self.config.frontend]
+        template_packs[TemplatePackType.BACKEND_DB] = self.available_packs[self.config.backend]
 
         result_source_files: dict[TemplatePackType, SourceFiles] = {}
-        for template_pack_type, template_pack_contributions_dir in template_pack_contributions_dirs.items():
-            result_source_files[template_pack_type] = SourceFiles(source_dir=template_pack_contributions_dir, files=self._list_files(template_pack_contributions_dir))
+        for template_pack_type, template_pack in template_packs.items():
+            template_pack_contributions_dir = template_pack.path.parent / TEMPLATE_PACK_CONTRIBUTIONS_NAME
+            contribution_files = self._list_files(template_pack_contributions_dir)
+
+            unknown_files = [file.as_posix() for file in contribution_files if file.as_posix() not in COMPOSED_FILE_NAMES]
+            if unknown_files:
+                raise InvalidTemplatePackError(template_pack.name, f"Unknown contribution files in /{TEMPLATE_PACK_CONTRIBUTIONS_NAME}: {', '.join(unknown_files)}")
+
+            result_source_files[template_pack_type] = SourceFiles(source_dir=template_pack_contributions_dir, files=contribution_files)
 
         return result_source_files
 

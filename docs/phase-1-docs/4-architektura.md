@@ -1,6 +1,6 @@
 # Architektura
 
-Stan: 28.11.2026
+Stan: 29.11.2026
 
 ## 1 Wstęp
 
@@ -136,7 +136,7 @@ Plan generacji określa, jakie template packi zostaną użyte, jakie pliki zosta
 
 Wkład template packa do pliku składanego, czyli pliku, który powstaje z template'ów częściowych kilku template packów.
 
-Contribution jest używane tam, gdzie jeden plik powstaje z informacji dostarczanych przez wiele template packów. Przykładami takich plików są docker-compose.yml oraz README.md.
+Contribution jest używane tam, gdzie jeden plik powstaje z informacji dostarczanych przez wiele template packów. Takimi plikami są docker-compose.yml oraz README.md.
 
 ### 2.16 Staging
 
@@ -657,7 +657,9 @@ Generator zależy przez to od gita. Akceptuję to, bo generator i tak pobiera si
 
 ### 11.5 Pliki składane
 
-Pliki składane powstają z contributions template packów, które dokładają się do wspólnych plików w roocie projektu. Wstęp i zakończenie plików składanych są stałe i pochodzą z generatora. W tym samym kroku generator zapisuje stały .gitignore w roocie projektu.
+Pliki składane powstają z contributions template packów, które dokładają się do wspólnych plików w roocie projektu. Plikami składanymi są docker-compose.yml i README.md. Wstęp i zakończenie README.md są stałe i pochodzą z generatora. docker-compose.yml nie ma wstępu ani zakończenia, bo nie ma w nim nic wspólnego dla każdego projektu. W tym samym kroku generator zapisuje stały .gitignore w roocie projektu (14.6).
+
+Plik w katalogu contributions, który nie jest żadnym z plików składanych, kończy planowanie błędem. Dotyczy to też literówki w wielkości liter, np. readme.md, i pliku w podkatalogu. Taki plik to błąd autora template packa, a pominięcie go ukryłoby, że contribution nie trafiła do projektu. Planowanie sprawdza tylko wybrane template packi, bo tylko z nich powstaje projekt.
 
 ## 12 Model kontraktów
 
@@ -687,12 +689,12 @@ Każdy frontend dostarcza test happy path, który na działającym projekcie rej
 
 ### 13.1 Rola template'ów
 
-Template to pojedynczy plik, będący częścią template packa. Template całościowy staje się plikiem całościowym projektu, a template częściowy (contribution) staje się fragmentem pliku składanego. Renderowanie template'u całościowego sprowadza się do jego skopiowania w odpowiednie miejsce, a częściowego do doklejenia go do pliku składanego.
+Template to pojedynczy plik, będący częścią template packa. Template całościowy staje się plikiem całościowym projektu, a template częściowy (contribution) staje się fragmentem pliku składanego. Renderowanie template'u całościowego sprowadza się do jego skopiowania w odpowiednie miejsce, a częściowego do dołożenia go do pliku składanego.
 
 ### 13.2 Rola template packów
 
 Każdy template pack ma manifest, katalog template z template'ami całościowymi i katalog contributions z template'ami częściowymi.
-Template'y częściowe zawierają treść oraz informację, do którego pliku składanego należą.
+Nazwa template'u częściowego jest nazwą pliku składanego, do którego należy, np. contributions/docker-compose.yml trafia do docker-compose.yml w roocie projektu.
 Manifest określa typ template packa i jego wersję.
 
 Katalog template ma strukturę roota projektu. Template pack frontendu ma w nim katalog /frontend, a template pack backend-db katalog /backend albo /backend i /database. Do projektu trafiają tylko pliki z katalogów części, więc ścieżka w template jest od razu ścieżką w projekcie.
@@ -718,7 +720,6 @@ Dane zawarte w manifeście (\* oznacza daną opcjonalną):
 - Poziom stabilności (stability): alpha, beta albo stable
 - Domyślny port hosta dla każdej części projektu (ports)
 - Lista sekretów dla każdej części projektu (required_envs)
-- Lista plików składanych, do których template pack dostarcza contributions (contributions)
 
 Nazwy sekretów w required_envs spełniają te same reguły co nazwy zmiennych w konfiguracji.
 
@@ -730,7 +731,7 @@ Sposób uruchomienia testów nie jest częścią manifestu. Każdy template pack
 
 Zależności również nie są częścią manifestu. Template pack deklaruje je w natywnym pliku zależności swojej technologii, na przykład pyproject.toml albo package.json. Zależności między template packami wynikają z ich typów.
 
-Generowane pliki nie są wymieniane w manifeście. Wynikają z plików całościowych template packa, czyli z plików z katalogów części widzianych przez gita (11.4).
+Generowane pliki nie są wymieniane w manifeście. Wynikają z plików całościowych template packa, czyli z plików z katalogów części widzianych przez gita (11.4). Tak samo contributions wynikają z plików katalogu contributions widzianych przez gita, więc manifest ich nie wymienia.
 
 ### 13.5 Jakość template packa
 
@@ -752,11 +753,11 @@ Zawiera framework z backend-db stackiem. Jest wymagany do każdego projektu.
 
 Rejestr jest tworzony podczas każdego wykonania programu. Wszystkie dostępne template packi znajdujące się w katalogu template_packs są sprawdzane, a dane pobierane z ich manifestów. Na tej podstawie następuje kategoryzacja.
 
-Identyfikatorem template packa jest nazwa jego katalogu. Template packiem jest każdy katalog z plikiem manifest.yaml, a katalog bez tego pliku jest pomijany z ostrzeżeniem. Template pack jest niepoprawny, jeśli brakuje w nim katalogu template, katalogu contributions albo katalogu którejś z zadeklarowanych części. Niepoprawny jest też template pack z niepoprawnym manifestem, w tym z manifestem łamiącym reguły właściciela części z 13.4. Niepoprawny template pack przerywa działanie generatora błędem, nawet jeśli pozostałe template packi są poprawne. Brakujący katalog albo błąd w manifeście to błąd autora template packa, a pominięcie takiego template packa ukryłoby przyczynę i skończyłoby się dopiero błędem o nieistniejącym template packu.
+Identyfikatorem template packa jest nazwa jego katalogu. Template packiem jest każdy katalog z plikiem manifest.yaml, a katalog bez tego pliku jest pomijany z ostrzeżeniem. Template pack jest niepoprawny, jeśli brakuje w nim katalogu template, katalogu contributions, contribution do docker-compose.yml albo katalogu którejś z zadeklarowanych części. Niepoprawny jest też template pack z niepoprawnym manifestem, w tym z manifestem łamiącym reguły właściciela części z 13.4. Niepoprawny template pack przerywa działanie generatora błędem, nawet jeśli pozostałe template packi są poprawne. Brakujący katalog, brakująca contribution do docker-compose.yml albo błąd w manifeście to błąd autora template packa, a pominięcie takiego template packa ukryłoby przyczynę i skończyłoby się dopiero błędem o nieistniejącym template packu.
 
 #### 13.7.2 Dobór template packów
 
-Projekt powstaje zawsze z dwóch template packów: jednego frontendu i jednego backend-db stacka. Każdy z nich dostarcza Dockerfile swojej części projektu i swoją contribution do docker-compose.yml.
+Projekt powstaje zawsze z dwóch template packów: jednego frontendu i jednego backend-db stacka. Każdy z nich dostarcza Dockerfile swojej części projektu i swoją contribution do docker-compose.yml. Contribution do docker-compose.yml ma usługę o nazwie każdej części, której template pack jest właścicielem: frontend, backend i database, jeśli template pack deklaruje jej port. Po tych nazwach generator rozpoznaje usługi części projektu, np. backend, którego stan healthy sprawdza krok 7. Pozostałe usługi, np. jednorazowa usługa migracji, mogą mieć dowolne nazwy.
 
 #### 13.7.3 Wykrywanie niewspieranych konfiguracji
 
@@ -774,7 +775,7 @@ Pliki całościowe są bardzo proste do wyrenderowania. Wystarczy skopiować z d
 
 ### 14.3 Renderowanie plików składanych
 
-Pliki składane tworzone są z template'ów częściowych. Jeden z kroków pipeline'u tworzy wszystkie pliki składane i ich wspólny początek, a następnie dokleja contributions kolejnych template packów. W tym samym kroku generator zapisuje stały .gitignore w roocie projektu.
+Pliki składane tworzone są z template'ów częściowych. Jeden z kroków pipeline'u tworzy wszystkie pliki składane i dokłada do nich contributions kolejnych template packów, a do README.md także wstęp i zakończenie (11.5). W tym samym kroku generator zapisuje stały .gitignore w roocie projektu.
 
 Pliki są zawsze składane w tej samej kolejności:
 
@@ -785,11 +786,29 @@ Pliki są zawsze składane w tej samej kolejności:
 
 Jeśli któryś z template packów nie dostarcza contribution do pliku, kolejność i tak pozostaje zachowana - po prostu bez niego.
 
-Dla plików strukturalnych, takich jak docker-compose.yml, contributions są składane w ramach nazwanych sekcji, na przykład services, volumes i networks. W obrębie sekcji obowiązuje stała kolejność składania.
+Contribution do docker-compose.yml jest plikiem YAML w formacie Docker Compose, który ma w roocie tylko sekcje services, volumes i networks. Generator wczytuje contributions i scala je sekcja po sekcji. Sekcje mają stałą kolejność services, volumes, networks, a w obrębie sekcji obowiązuje kolejność składania z listy wyżej. Pusta sekcja nie trafia do projektu.
+
+Klucze zaczynające się od x- mogą być w contribution tylko jako miejsce na kotwice YAML. Nie trafiają do projektu, bo po wczytaniu są już rozwinięte w miejscach użycia.
+
+Krok kończy się błędem, jeśli contribution jest pusta albo nie jest poprawnym YAML-em, ma w roocie inny klucz, nie ma usługi którejś z części swojego template packa (13.7.2) albo dwa template packi definiują tę samą nazwę w tej samej sekcji, np. ten sam wolumen.
+
+Generator zapisuje docker-compose.yml od nowa z wczytanych danych, więc komentarze z contributions nie trafiają do projektu, a formatowanie pliku nie zależy od template packa. Komentarzy w docker-compose.yml i tak nie chcę mieć.
+
+Contribution do README.md jest fragmentem w Markdownie, który zaczyna się od nagłówka drugiego poziomu, bo jedyny nagłówek pierwszego poziomu jest we wstępie. To tylko konwencja, krok jej nie sprawdza. Generator zdejmuje z końca każdego fragmentu puste linie i łączy wstęp, contributions i zakończenie jedną pustą linią, a plik kończy się jednym znakiem nowej linii. Dzięki temu wynik nie zależy od tego, jak autor template packa zakończył swój plik. Contribution do README.md, która ma same białe znaki, kończy krok błędem, tak samo jak pusta contribution do docker-compose.yml.
+
+Treść README.md jest podzielona według tego, co jest wspólne dla każdego projektu (KA-OUT-03, KA-TEST-05):
+
+- wstęp opisuje projekt jako frontend i backend-db stack połączone kontraktem HTTP API, uruchomienie przez `docker compose up -d --build`, zatrzymanie przez `docker compose down`, pliki środowiskowe (14.5) i to, że każda część ma własny katalog z README.md
+- contribution każdego template packa opisuje jego część, czyli technologię, strukturę katalogu, rozszerzanie i komendy developerskie, z odesłaniem do README.md części
+- zakończenie opisuje testy, czyli `make test` w katalogu każdej części i `make happy-path` w katalogu frontendu na działającym projekcie (13.4)
+
+Wstęp nie zawiera nazwy projektu, bo wartości z konfiguracji trafiają do projektu wyłącznie przez pliki .env (14.5.1).
+
+Krok czyta contributions jako tekst w UTF-8, a plik w innym kodowaniu kończy krok błędem. BOM na początku pliku jest pomijany. Pliki składane i .gitignore krok zapisuje w UTF-8 z końcami linii LF, tak samo jak pliki środowiskowe (14.5.1), więc wynik nie zależy od systemu ani od końców linii w template packach.
 
 ### 14.4 Ograniczenie logiki w rendererze
 
-Renderer jedynie kopiuje pliki lub skleja zawartość plików według prostego schematu. Dzięki temu nie ma ciężkiej logiki i jest stosunkowo mało podatny na błędy, a także niezależny od tego, co renderuje.
+Renderer jedynie kopiuje pliki, skleja zawartość plików albo scala sekcje docker-compose.yml według prostego schematu. Dzięki temu nie ma ciężkiej logiki i jest stosunkowo mało podatny na błędy, a także niezależny od technologii template packów.
 
 ### 14.5 Pliki środowiskowe
 
@@ -821,7 +840,7 @@ Plik .env każdej części tworzy generator. Zawiera tylko sekrety zdefiniowane 
 
 .env.local.example jest opcjonalny. Jeśli template pack go nie ma, .env.local nie powstaje.
 
-Krok zapisu plików środowiskowych czyta .env.local.example jako tekst w UTF-8, więc template pack musi go zapisać w tym kodowaniu. Plik w innym kodowaniu kończy krok błędem.
+Krok zapisu plików środowiskowych czyta .env.local.example jako tekst w UTF-8, więc template pack musi go zapisać w tym kodowaniu. Plik w innym kodowaniu kończy krok błędem. BOM na początku pliku jest pomijany, więc nie trafia do .env.local.example ani .env.local w projekcie.
 
 #### 14.5.5 Tokeny portów
 
@@ -838,6 +857,12 @@ Token występuje tylko w .env.local.example template packa. Krok zapisu plików 
 Każdy template pack może używać każdego z tych tokenów. Tokeny frontendu i backendu da się podmienić zawsze, bo te części są w każdym projekcie, a token `{{DATABASE_PORT}}` tylko w projekcie, który ma część database.
 
 Jeśli po podmianie w .env.local.example zostanie jakikolwiek `{{...}}`, krok kończy się błędem. Dotyczy to zarówno tokenu części, której nie ma w projekcie, jak i literówki w nazwie tokenu.
+
+### 14.6 .gitignore
+
+Krok 4 zapisuje w roocie projektu stały .gitignore z dwoma wzorcami: .env i .env.local. Wzorce bez ukośnika działają w każdym katalogu projektu, więc ani główny .env, ani pliki .env i .env.local części nie trafiają do repozytorium projektu, nawet jeśli template pack nie ma własnego .gitignore. Pliki .env.example i .env.local.example do nich nie pasują, więc zostają w repozytorium.
+
+Ignorowanie plików technologii, np. venv, node_modules albo cache, należy do .gitignore części w template packu. Generator nie zna technologii, a szeroki .gitignore w roocie mógłby wyciąć pliki, które autor template packa chce mieć w projekcie, np. ustawienia edytora.
 
 ## 15 Weryfikacja
 

@@ -1,18 +1,13 @@
 import re
 from collections.abc import Mapping
-from pathlib import Path
 
 from generator.common.errors import GeneratorError
+from generator.common.files import read_text_file, write_text_file
 from generator.common.schema import EnvName, EnvValue, Port, ProjectPart
-from generator.settings.config import STAGING_DIR
+from generator.settings.config import ENV_EXAMPLE_FILE_NAME, ENV_FILE_NAME, ENV_LOCAL_EXAMPLE_FILE_NAME, ENV_LOCAL_FILE_NAME, STAGING_DIR
 from generator.settings.logger import get_logger
 
 logger = get_logger(__name__)
-
-ENV_FILE_NAME = ".env"
-ENV_EXAMPLE_FILE_NAME = ".env.example"
-ENV_LOCAL_FILE_NAME = ".env.local"
-ENV_LOCAL_EXAMPLE_FILE_NAME = ".env.local.example"
 
 
 class Step3:
@@ -44,42 +39,19 @@ class Step3:
 
         return file_content
 
-    def _read_file(self, source_path: Path) -> str:
-        """
-        Czyta plik ze stagingu.
-        Błąd systemu plików zgłasza jako GeneratorError ze ścieżką pliku.
-        """
-        try:
-            with open(source_path, encoding="utf-8") as f:
-                return f.read()
-        except (OSError, UnicodeDecodeError) as e:
-            raise GeneratorError(f"Could not read {source_path}: {e}") from e
-
-    def _write_file(self, content: str, target_path: Path) -> None:
-        """
-        Zapisuje treść do pliku w stagingu.
-        Końce linii są zawsze LF, żeby wynik nie zależał od systemu.
-        Błąd systemu plików zgłasza jako GeneratorError ze ścieżką pliku.
-        """
-        try:
-            with open(target_path, encoding="utf-8", mode="w", newline="\n") as f:
-                f.write(content)
-        except OSError as e:
-            raise GeneratorError(f"Could not write to {target_path}: {e}") from e
-
     def _write_root_env_files(self) -> None:
         """Zapisuje w roocie projektu główny .env i .env.example z portami części projektu."""
         env = {self._get_port_name(project_part): str(port) for project_part, port in self.ports.items()}
         env_content = self._format_env(env)
 
-        self._write_file(env_content, STAGING_DIR / ENV_EXAMPLE_FILE_NAME)
-        self._write_file(env_content, STAGING_DIR / ENV_FILE_NAME)
+        write_text_file(env_content, STAGING_DIR / ENV_EXAMPLE_FILE_NAME)
+        write_text_file(env_content, STAGING_DIR / ENV_FILE_NAME)
 
     def _write_part_env_files(self) -> None:
         """Zapisuje .env każdej części z jej sekretami, a pusty, gdy część nie ma sekretów."""
         for project_part, part_env in self.envs.items():
             env_content = self._format_env({key: value.get_secret_value() for key, value in part_env.items()})
-            self._write_file(env_content, STAGING_DIR / project_part / ENV_FILE_NAME)
+            write_text_file(env_content, STAGING_DIR / project_part / ENV_FILE_NAME)
 
     def _replace_port_tokens(self, content: str) -> str:
         """Podmienia tokeny portów w treści .env.local.example na porty części projektu."""
@@ -99,15 +71,15 @@ class Step3:
             env_local_example_path = STAGING_DIR / project_part / ENV_LOCAL_EXAMPLE_FILE_NAME
             env_local_path = STAGING_DIR / project_part / ENV_LOCAL_FILE_NAME
             if env_local_example_path.is_file():
-                env_content = self._read_file(env_local_example_path)
+                env_content = read_text_file(env_local_example_path)
                 replaced = self._replace_port_tokens(env_content)
 
                 leftover_tokens = re.findall(r"\{\{.*?\}\}", replaced)
                 if leftover_tokens:
                     raise GeneratorError(f"Unknown port tokens {', '.join(leftover_tokens)} in {env_local_example_path}")
 
-                self._write_file(replaced, env_local_example_path)
-                self._write_file(replaced, env_local_path)
+                write_text_file(replaced, env_local_example_path)
+                write_text_file(replaced, env_local_path)
 
     def write_env_files(self) -> None:
         """Zapisuje w stagingu wszystkie pliki środowiskowe projektu."""

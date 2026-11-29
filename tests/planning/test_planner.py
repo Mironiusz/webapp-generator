@@ -3,9 +3,9 @@ from pathlib import Path
 
 import pytest
 
-from generator.common.errors import GeneratorError
+from generator.common.errors import GeneratorError, InvalidTemplatePackError
 from generator.configuration.schema import NormalizedConfig
-from tests.planning.helpers import create_plan, get_full_files
+from tests.planning.helpers import create_contribution_files, create_plan, get_contribution_files, get_full_files
 
 FULL_FILES = {
     "frontend": ["frontend/app.vue", "frontend/pages/index.vue"],
@@ -64,6 +64,35 @@ def test_create_generation_plan_takes_contributions_from_contributions_dir_of_ea
         "frontend": frontend_pack.path.parent / "contributions",
         "backend-db": backend_pack.path.parent / "contributions",
     }
+
+
+def test_create_generation_plan_lists_contribution_files(normalized_config_data, available_packs):
+    """
+    Sprawdza, czy contributions do docker-compose.yml i README.md z obu wybranych packów trafiają do planu (arch 11.2, 11.5).
+    Porównuje zbiory, bo sortowanie Pathów na Windowsie nie zważa na wielkość liter.
+    """
+    for pack_name in [normalized_config_data["frontend"], normalized_config_data["backend"]]:
+        create_contribution_files(available_packs[pack_name], ["docker-compose.yml", "README.md"])
+
+    plan = create_plan(normalized_config_data, available_packs)
+
+    assert get_contribution_files(plan) == {"frontend": {"docker-compose.yml", "README.md"}, "backend-db": {"docker-compose.yml", "README.md"}}
+
+
+@pytest.mark.parametrize("file_name", ["readme.md", "docs/README.md"])
+def test_create_generation_plan_raises_on_unknown_contribution_file(normalized_config_data, available_packs, file_name):
+    """
+    Sprawdza, czy plik w katalogu contributions, który nie jest żadnym z plików składanych, kończy planowanie błędem InvalidTemplatePackError z nazwą packa i pliku (arch 11.5).
+    Parametryzacja: literówka w wielkości liter, plik w podkatalogu.
+    """
+    frontend_pack = available_packs[normalized_config_data["frontend"]]
+    create_contribution_files(frontend_pack, [file_name])
+
+    with pytest.raises(InvalidTemplatePackError) as exc_info:
+        create_plan(normalized_config_data, available_packs)
+
+    assert exc_info.value.pack_name == frontend_pack.name
+    assert file_name in exc_info.value.reason
 
 
 @pytest.mark.parametrize("ports", [{"frontend": 3000, "backend": 8000, "database": 5432}, {"frontend": 3000, "backend": 8000}])

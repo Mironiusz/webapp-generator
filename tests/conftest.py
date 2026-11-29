@@ -17,7 +17,6 @@ def frontend_manifest_data() -> dict[str, Any]:
         "language": {"name": "TypeScript", "version": "7.0"},
         "stability": "alpha",
         "ports": {"frontend": 3000},
-        "contributions": ["docker-compose.yml", "README.md"],
         "required_envs": {"frontend": ["NUXT_SESSION_PASSWORD"]},
     }
 
@@ -34,7 +33,6 @@ def backend_db_manifest_data() -> dict[str, Any]:
         "database": {"engine": "PostgreSQL", "version": "18.6"},
         "stability": "alpha",
         "ports": {"backend": 8000, "database": 5432},
-        "contributions": ["docker-compose.yml", "README.md"],
         "required_envs": {"backend": ["DJANGO_SECRET_KEY"], "database": ["POSTGRES_PASSWORD"]},
     }
 
