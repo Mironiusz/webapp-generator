@@ -1,0 +1,15 @@
+__pycache__
+.ruff_cache
+.pytest_cache
+.cache
+venv
+/log
+*.log
+.env
+.coverage
+*.egg-info
+/build
+/dist
+node_modules
+TEMP
+!gitkeep

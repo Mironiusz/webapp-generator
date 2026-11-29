@@ -1,0 +1,9 @@
+version: 1
+
+project:
+  name: "projekt_testowy"
+  output_dir: 'C:\wju\MyProjects'
+
+frontend: "frontend_nuxt"
+
+backend: "backend_fastapi_sqlite"
