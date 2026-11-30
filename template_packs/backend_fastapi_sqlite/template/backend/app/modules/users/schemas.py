@@ -25,4 +25,4 @@ class UserLogin(BaseModel):
 
 class UserTokenResponse(BaseModel):
     access_token: str
-    token_type: Literal["bearer"]
+    token_type: Literal["bearer"] = "bearer"

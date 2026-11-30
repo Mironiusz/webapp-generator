@@ -1,11 +1,13 @@
-.PHONY: install lint format typecheck test check run migrate
+.PHONY: install lint lint-python format typecheck test coverage deadcode deps security audit check full-check run migrate
 
 PYTHON ?= python
 
 install:
 	$(PYTHON) -m pip install -e ".[dev]"
 
-lint:
+lint: lint-python
+
+lint-python:
 	$(PYTHON) -m ruff check .
 	$(PYTHON) -m ruff format --check .
 
@@ -17,9 +19,26 @@ typecheck:
 	$(PYTHON) -m mypy
 
 test:
-	$(PYTHON) -m pytest
+	$(PYTHON) -m pytest -s
 
-check: lint typecheck test
+coverage:
+	$(PYTHON) -m pytest --cov=app --cov-report=term-missing
+
+deadcode:
+	$(PYTHON) -m vulture
+
+deps:
+	$(PYTHON) -m deptry .
+
+security:
+	$(PYTHON) -m bandit -r app migrations
+
+audit:
+	$(PYTHON) -m pip_audit
+
+check: lint typecheck deps
+
+full-check: lint typecheck deps deadcode security audit test
 
 run:
 	$(PYTHON) -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000

@@ -1,6 +1,6 @@
 # Stan
 
-28.11.2026
+30.11.2026
 
 ## Po co
 
@@ -36,15 +36,15 @@ Te pliki pozwolą mi łatwiej układać sobie pracę krok po kroku i dzielić j�
 - [x] Obraz Docker bez zbędnych plików, uruchamiany jako nie-root
 - [x] Docker Compose z migracjami, trwałą bazą i healthcheckiem
 - [x] README z instrukcją uruchomienia
-- [ ] Uzupełnienie README o strukturę, rozszerzanie i komendy
+- [x] Uzupełnienie README o strukturę, rozszerzanie i komendy
 
 #### Forma template packa
 
 - [x] Manifest i parametry dla generatora
-- [ ] Wkład packa do wspólnych plików projektu
-- [ ] Wykluczenie plików sandboxa
-- [ ] Port w docker-compose.yml ze zmiennej BACKEND_PORT z głównego .env (architektura 14.5)
-- [ ] Obraz w docker-compose.yml bez stałej nazwy (architektura 8.3)
+- [x] Wkład packa do wspólnych plików projektu
+- [x] Wykluczenie plików sandboxa
+- [x] Port w docker-compose.yml ze zmiennej BACKEND_PORT z głównego .env (architektura 14.5)
+- [x] Obraz w docker-compose.yml bez stałej nazwy (architektura 8.3)
 
 #### Poprawki
 

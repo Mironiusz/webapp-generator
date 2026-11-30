@@ -9,26 +9,29 @@ requires-python = ">=3.13"
 dependencies = [
     "aiosqlite==0.22.1",
     "alembic==1.19.1",
-    "bcrypt==5.0.0",
     "fastapi==0.141.1",
-    "greenlet==3.5.5",
     "pwdlib[argon2]==0.3.1",
     "pydantic==2.13.4",
     "pydantic-settings==2.15.0",
-    "PyJWT==2.13.0",
-    "SQLAlchemy==2.0.51",
-    "tzdata==2026.3",
+    "PyJWT==2.15.0",
+    "SQLAlchemy[asyncio]==2.0.51",
     "uvicorn==0.52.1",
     "email-validator==2.3.0",
 ]
 
 [project.optional-dependencies]
 dev = [
-    "httpx2==2.10.0",
+    "bandit==1.9.4",
+    "deptry==0.25.1",
+    "httpx2==2.12.0",
     "mypy==2.3.0",
+    "pip-audit==2.10.1",
     "pytest==9.1.1",
     "pytest-asyncio==1.4.0",
+    "pytest-cov==7.1.0",
     "ruff==0.16.2",
+    "tzdata==2026.3",
+    "vulture==2.16",
 ]
 
 [tool.setuptools]
@@ -94,6 +97,32 @@ namespace_packages = true
 cache_dir = ".cache/mypy"
 plugins = ["pydantic.mypy"]
 strict = true
+
+[tool.vulture]
+paths = ["app", "migrations/env.py"]
+ignore_decorators = ["@*router.*", "@model_validator", "@event.listens_for"]
+ignore_names = [
+    "app",
+    "model_config",
+    "created_at", "updated_at",
+    "access_token", "token_type",
+    "NotFoundError",
+]
+
+[tool.deptry]
+optional_dependencies_dev_groups = ["dev"]
+
+[tool.deptry.per_rule_ignores]
+DEP002 = ["aiosqlite", "uvicorn", "email-validator"]
+DEP003 = ["starlette"]
+
+[tool.coverage.run]
+data_file = ".cache/coverage"
+source = ["app"]
+branch = true
+
+[tool.coverage.report]
+include_namespace_packages = true
 
 [tool.pytest.ini_options]
 addopts = "-ra -q"
