@@ -1,6 +1,8 @@
 .PHONY: install lint lint-python format typecheck test coverage deadcode deps security audit check full-check run migrate
 
 PYTHON ?= python
+COMPOSE ?= docker compose -f ../docker-compose.yml
+TEST_RUN = $(COMPOSE) run --rm --build backend-test
 
 install:
 	$(PYTHON) -m pip install -e ".[dev]"
@@ -19,10 +21,10 @@ typecheck:
 	$(PYTHON) -m mypy
 
 test:
-	$(PYTHON) -m pytest -s
+	$(TEST_RUN)
 
 coverage:
-	$(PYTHON) -m pytest --cov=app --cov-report=term-missing
+	$(TEST_RUN) python -m pytest --cov=app --cov-report=term-missing
 
 deadcode:
 	$(PYTHON) -m vulture

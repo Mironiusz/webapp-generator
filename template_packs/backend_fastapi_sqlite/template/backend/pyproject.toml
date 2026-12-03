@@ -120,6 +120,7 @@ DEP003 = ["starlette"]
 data_file = ".cache/coverage"
 source = ["app"]
 branch = true
+concurrency = ["greenlet", "thread"]
 
 [tool.coverage.report]
 include_namespace_packages = true

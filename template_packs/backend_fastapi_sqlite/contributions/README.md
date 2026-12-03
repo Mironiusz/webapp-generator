@@ -15,7 +15,7 @@ Dokumentacja API (Swagger) jest pod `http://localhost:<BACKEND_PORT>/docs`, gdzi
 | `app/modules/`      | moduły domenowe, np. `users` z rejestracją, logowaniem i pobraniem użytkownika         |
 | `app/exceptions.py` | bazowe błędy HTTP, z których dziedziczą błędy modułów                                  |
 | `migrations/`       | migracje Alembica                                                                      |
-| `tests/`            | testy pytest                                                                           |
+| `tests/`            | testy jednostkowe w `unit/` oraz testy z bazą i API w `integration/`                   |
 
 ### Rozszerzanie
 
@@ -44,7 +44,8 @@ Nowa migracja wykona się w Dockerze przy kolejnym `docker compose up -d --build
 | `docker compose logs migrate`    | pokazuje log migracji, gdy backend nie wstaje                               |
 | `docker compose ps -a`           | pokazuje stan usług, poprawnie `migrate` w `Exited (0)` i `backend` healthy |
 | `make check`                     | w katalogu `backend` uruchamia lint, typecheck i sprawdzenie zależności     |
+| `make test`                      | w katalogu `backend` uruchamia testy w kontenerze `backend-test`            |
 | `make full-check`                | w katalogu `backend` uruchamia wszystkie sprawdzenia razem z testami        |
 | `make format`                    | w katalogu `backend` formatuje kod ruffem                                   |
 
-Pełny spis komend `make` jest w `backend/README.md`.
+Usługa `backend-test` w `docker-compose.yml` służy tylko do testów i ma profil `test`, więc `docker compose up` jej nie uruchamia. Pełny spis komend `make` jest w `backend/README.md`.

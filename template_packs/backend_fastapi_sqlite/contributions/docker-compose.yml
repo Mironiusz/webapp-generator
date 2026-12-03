@@ -1,5 +1,7 @@
 x-backend-runtime: &backend-runtime
-    build: ./backend
+    build:
+        context: ./backend
+        target: runtime
     env_file:
         - backend/.env
         - backend/.env.local
@@ -28,6 +30,12 @@ services:
             retries: 3
             start_period: 15s
             start_interval: 1s
+
+    backend-test:
+        build:
+            context: ./backend
+            target: test
+        profiles: ["test"]
 
 volumes:
     backend-data:

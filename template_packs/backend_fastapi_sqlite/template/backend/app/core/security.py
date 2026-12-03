@@ -12,24 +12,33 @@ logger = get_logger(__name__)
 password_hash = PasswordHash.recommended()
 settings = get_settings()
 
+_DUMMY_PASSWORD_HASH = password_hash.hash("dummy-password")
+
 
 class TokenValidationError(Exception):
-    """Wyjątek rzucany przy błędzie dekodowania tokenu JWT"""
+    """Wyjątek rzucany, gdy tokenu JWT nie da się zweryfikować."""
 
 
 def hash_password(plain: str) -> str:
-    """Funkcja hashująca hasło"""
+    """Hashuje hasło algorytmem Argon2."""
     return password_hash.hash(plain)
 
 
 def verify_password(plain: str, hashed: str) -> bool:
-    """Funkcja weryfikująca poprawność podanego hasła"""
+    """Sprawdza, czy hasło pasuje do zapisanego hasha."""
     return password_hash.verify(plain, hashed)
 
 
+def verify_dummy_password(plain: str) -> None:
+    """Weryfikuje hasło na atrapie hasha, żeby logowanie na nieistniejący email trwało tyle samo co logowanie złym hasłem."""
+    password_hash.verify(plain, _DUMMY_PASSWORD_HASH)
+
+
 def create_access_token(subject: str) -> str:
-    """Tworzy podpisany token dostępowy JWT dla podanego `sub`,
-    ważny przez `auth.token_lifetime_min` minut od chwili wydania."""
+    """Tworzy podpisany token dostępowy JWT dla podanego `sub`.
+
+    Token jest ważny przez `auth.token_lifetime_min` minut od chwili wydania.
+    """
     issued_at = datetime.now(UTC)
     expires_at = issued_at + timedelta(minutes=settings.auth.token_lifetime_min)
     payload = {"sub": subject, "iat": issued_at, "exp": expires_at}
@@ -42,8 +51,10 @@ def create_access_token(subject: str) -> str:
 
 
 def decode_access_token(token: str) -> str:
-    """Dekoduje token JWT: przyjmuje token, a zwraca `sub`
-    Weryfikuje token i rzuca TokenValidationError"""
+    """Weryfikuje token JWT i zwraca jego `sub`.
+
+    Rzuca TokenValidationError, gdy token ma zły podpis, wygasł albo nie ma `exp`, `iat` lub `sub`.
+    """
     try:
         payload = jwt.decode(
             jwt=token,
@@ -52,7 +63,7 @@ def decode_access_token(token: str) -> str:
             options={"require": ["exp", "iat", "sub"]},
         )
     except jwt.InvalidTokenError as exc:
-        logger.info("JWT Token invalid %s", type(exc).__name__)
+        logger.info("Odrzucono niepoprawny token JWT: %s", type(exc).__name__)
         raise TokenValidationError from exc
 
     sub: str = payload["sub"]

@@ -6,6 +6,8 @@ from app.db.mixins import CreatedAtMixin, IdMixin, UpdatedAtMixin
 
 
 class User(IdMixin, CreatedAtMixin, UpdatedAtMixin, Base):
+    """Konto użytkownika logującego się emailem i hasłem."""
+
     __tablename__ = "users"
     __table_args__ = ({"sqlite_autoincrement": True},)
 

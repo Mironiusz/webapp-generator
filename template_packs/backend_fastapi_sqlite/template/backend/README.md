@@ -2,7 +2,7 @@
 
 ## Co to jest
 
-Ten backend służy jako baza do rozwoju jako dowolna aplikacja. Zawiera podstawowe endpointy i logikę użytkownika, które są konieczne do stworzenia jakiejkolwiek zaawansowanej aplikacji.
+Ten backend to baza, z której można rozwinąć dowolną aplikację. Zawiera podstawowe endpointy i logikę użytkownika, których potrzebuje prawie każda większa aplikacja.
 
 Zapewnia:
 
@@ -39,7 +39,7 @@ cp .env.example .env
 cp .env.local.example .env.local
 ```
 
-W `.env` ustaw wtedy swój `AUTH__SECRET_KEY`. Klucz musi mieć co najmniej 32 znaki. Nie zostawiaj wartości z `.env.example`, bo jest w repozytorium. Nowy klucz wygenerujesz poleceniem:
+W `.env` ustaw wtedy swój `AUTH__SECRET_KEY`. Klucz musi mieć co najmniej 32 znaki dla domyślnego algorytmu `HS256`, 48 dla `HS384` i 64 dla `HS512`. Nie zostawiaj wartości z `.env.example`, bo jest w repozytorium. Nowy klucz wygenerujesz poleceniem:
 
 ```bash
 python -c "import secrets; print(secrets.token_urlsafe(32))"
@@ -74,7 +74,10 @@ backend/
 |   |-- db/               base.py, mixins.py, session.py i registry.py z modelami dla Alembica
 |   |-- modules/users/    rejestracja, logowanie i GET /api/v1/auth/me
 |-- migrations/           env.py Alembica i migracje w versions/RRRR/MM/
-|-- tests/                testy pytest
+|-- tests/
+|   |-- conftest.py       konfiguracja testów i fixtury, np. client i db_session
+|   |-- unit/             testy jednostkowe: konfiguracja, bezpieczeństwo, schemy, logger
+|   |-- integration/      testy z prawdziwą bazą: migracje, service users i endpointy API
 ```
 
 ## Rozszerzanie
@@ -89,7 +92,7 @@ Nowa funkcjonalność to nowy moduł w `app/modules/<nazwa>/`, zbudowany tak jak
 6. W `app/api/v1/router.py` dopnij `v1_router.include_router(notes_router)`.
 7. W `app/db/registry.py` zaimportuj model i dopisz go do `__all__`, żeby Alembic go widział.
 8. W katalogu `backend`, w środowisku wirtualnym, uruchom `make migrate`, a potem `python -m alembic revision --autogenerate -m "notes table"`. Sprawdź wygenerowany plik w `migrations/versions/`.
-9. Dopisz testy w `tests/` i uruchom `make full-check`.
+9. Dopisz testy jednostkowe w `tests/unit/`, a testy z bazą i API w `tests/integration/`, korzystając z fixtur z `tests/conftest.py`. Potem uruchom `make full-check`.
 
 Błędy dziedziczące z `AppError` handler z `app/api/errors.py` zamienia na odpowiedź `{"detail": ...}` z ich kodem HTTP, więc w kodzie modułu wystarczy je rzucić. Nowa migracja wykona się w Dockerze przy kolejnym `docker compose up -d --build`.
 
@@ -104,14 +107,14 @@ Konfigurację wczytuje `app/core/config.py`. W kontenerze trafia do niej zawarto
 
 Najważniejsze zmienne:
 
-| Zmienna                    | Domyślnie      | Opis                                            |
-| -------------------------- | -------------- | ----------------------------------------------- |
-| `AUTH__SECRET_KEY`         | brak, wymagana | klucz podpisu tokenów JWT, co najmniej 32 znaki |
-| `AUTH__ALGORITHM`          | `HS256`        | algorytm podpisu tokenów                        |
-| `AUTH__TOKEN_LIFETIME_MIN` | `60`           | czas życia tokena w minutach                    |
-| `ENVIRONMENT`              | `local`        | `local` albo `production`                       |
-| `API__CORS_ORIGINS`        | `["*"]`        | originy, z których przeglądarka może wołać API  |
-| `DATABASE__ECHO`           | `false`        | czy wypisywać zapytania SQL do logów            |
+| Zmienna                    | Domyślnie      | Opis                                                    |
+| -------------------------- | -------------- | ------------------------------------------------------- |
+| `AUTH__SECRET_KEY`         | brak, wymagana | klucz podpisu tokenów JWT, długość zależna od algorytmu |
+| `AUTH__ALGORITHM`          | `HS256`        | algorytm podpisu tokenów: `HS256`, `HS384` albo `HS512` |
+| `AUTH__TOKEN_LIFETIME_MIN` | `60`           | czas życia tokena w minutach, większy od 0              |
+| `ENVIRONMENT`              | `local`        | `local` albo `production`                               |
+| `API__CORS_ORIGINS`        | `["*"]`        | originy, z których przeglądarka może wołać API          |
+| `DATABASE__ECHO`           | `false`        | czy wypisywać zapytania SQL do logów                    |
 
 ## Testy i komendy developerskie
 
@@ -128,11 +131,33 @@ Komendy wywołuje się w roocie projektu.
 | `docker compose down`            | zatrzymuje i usuwa kontenery, baza zostaje              |
 | `docker compose down -v`         | zatrzymuje kontenery i usuwa wolumeny, w tym bazę       |
 
-### Testy i narzędzia jakości
+### Testy
 
-Obraz zawiera tylko zależności potrzebne do działania aplikacji, więc testów, lintów i typechecków tam nie będzie - trzeba uruchomić je lokalnie na hoście, w katalogu `backend`.
+Testy działają w kontenerze, więc na hoście wystarczą Docker i make. W katalogu `backend` uruchom:
 
-Potrzebujesz Pythona 3.13 i make. Utwórz środowisko wirtualne poleceniem `python -m venv venv` i aktywuj je:
+```bash
+make test
+```
+
+`make test` buduje etap `test` z `Dockerfile` jako usługę `backend-test` z `docker-compose.yml` w roocie projektu i uruchamia w niej pytest. Kontener znika po testach, a obraz zostaje, więc kolejne uruchomienia korzystają z cache. `make coverage` robi to samo z raportem pokrycia kodu. Usługa `backend-test` ma profil `test`, więc `docker compose up` jej nie uruchamia.
+
+Obraz testowy nie zawiera `.env` ani `.env.local`, a compose ich do niego nie przekazuje. Konfigurację testów, np. `AUTH__SECRET_KEY`, ustawia `tests/conftest.py`, zanim cokolwiek zaimportuje `app`. Zmienne środowiskowe wygrywają z plikami env, więc testy dają ten sam wynik także na hoście.
+
+Testy jednostkowe leżą w `tests/unit/`, a integracyjne, z prawdziwą bazą SQLite i endpointami, w `tests/integration/`. Każdy test dostaje własną bazę po migracjach, skopiowaną z bazy zmigrowanej raz na sesję. Najważniejsze fixtury z `tests/conftest.py`:
+
+| Fixtura         | Co daje                                                                 |
+| --------------- | ----------------------------------------------------------------------- |
+| `client`        | `TestClient` aplikacji z bazą testu i uruchomionym lifespanem           |
+| `db_session`    | `AsyncSession` do bazy testu, zbudowaną tak jak w aplikacji             |
+| `database_path` | plik bazy testu, np. do zmiany danych przez `sqlite3` z pominięciem API |
+| `settings`      | ustawienia z bazą testu, do zbudowania aplikacji z inną konfiguracją    |
+| `migrator`      | `upgrade` i `downgrade` Alembica na wskazanym pliku bazy                |
+
+Inną bazę dla grupy testów daje nadpisanie fixtury `database_path` w klasie testów, tak jak w `tests/integration/test_health_api.py` dla bazy bez migracji.
+
+### Narzędzia jakości
+
+Lint, typecheck i pozostałe narzędzia uruchamia się lokalnie na hoście, w katalogu `backend`. Potrzebujesz Pythona 3.13 i make. Utwórz środowisko wirtualne poleceniem `python -m venv venv` i aktywuj je:
 
 - Git Bash: `source venv/Scripts/activate`
 - PowerShell: `venv\Scripts\Activate.ps1`
@@ -143,10 +168,9 @@ Następnie:
 ```bash
 make install
 make check
-make test
 ```
 
-`make check` to szybkie sprawdzenie bez testów. Wszystkie sprawdzenia razem z testami uruchamia `make full-check`.
+`make check` to szybkie sprawdzenie bez testów. Wszystkie sprawdzenia razem z testami w kontenerze uruchamia `make full-check`.
 
 Spis komend `make`:
 
@@ -157,8 +181,8 @@ Spis komend `make`:
 | `make lint-python` | sprawdza kod i formatowanie ruffem                                       |
 | `make format`      | formatuje kod i poprawia to, co ruff umie poprawić sam                   |
 | `make typecheck`   | uruchamia mypy                                                           |
-| `make test`        | uruchamia pytest                                                         |
-| `make coverage`    | uruchamia pytest z raportem pokrycia kodu w `app`                        |
+| `make test`        | uruchamia pytest w kontenerze `backend-test`                             |
+| `make coverage`    | uruchamia w kontenerze pytest z raportem pokrycia kodu w `app`           |
 | `make deadcode`    | szuka martwego kodu vulture                                              |
 | `make deps`        | sprawdza deptry, czy zależności w `pyproject.toml` zgadzają się z kodem  |
 | `make security`    | skanuje banditem `app` i `migrations`                                    |

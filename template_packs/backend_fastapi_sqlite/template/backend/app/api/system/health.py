@@ -16,11 +16,12 @@ logger = get_logger(__name__)
 
 
 def _read_current_revision(session: Session) -> str | None:
+    """Odczytuje z tabeli alembic_version rewizję, na której jest baza."""
     return MigrationContext.configure(session.connection()).get_current_revision()
 
 
 async def db_connection_check(session: AsyncSession) -> DatabaseStatus:
-    """Sprawdza stan połączenia z bazą danych"""
+    """Sprawdza stan połączenia z bazą danych."""
     try:
         await session.execute(text("SELECT 1"))
     except SQLAlchemyError:
@@ -31,7 +32,6 @@ async def db_connection_check(session: AsyncSession) -> DatabaseStatus:
 
 
 async def db_schema_check(session: AsyncSession, alembic_current_head: str) -> SchemaStatus:
-    """Sprawdza stan schemy i migracji bazy danych"""
-
+    """Sprawdza stan schemy i migracji bazy danych."""
     current_revision = await session.run_sync(_read_current_revision)
     return SchemaStatus.READY if alembic_current_head == current_revision else SchemaStatus.NOT_MIGRATED

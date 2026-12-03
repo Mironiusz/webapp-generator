@@ -1,4 +1,4 @@
-FROM python:3.13-slim-trixie
+FROM python:3.13-slim-trixie AS base
 
 ARG DATA_DIR=/var/lib/backend
 ARG LOG_DIR=/var/log/backend
@@ -13,6 +13,22 @@ COPY pyproject.toml ./
 
 RUN python -m pip install --no-cache-dir --root-user-action=ignore . \
     && rm -rf build backend.egg-info
+
+FROM base AS test
+
+RUN python -m pip install --no-cache-dir --root-user-action=ignore ".[dev]" \
+    && rm -rf build backend.egg-info \
+    && chown app:app /usr/src/app
+
+COPY app ./app
+COPY migrations ./migrations
+COPY tests ./tests
+
+USER app
+
+CMD ["python", "-m", "pytest", "-s"]
+
+FROM base AS runtime
 
 COPY app ./app
 COPY migrations ./migrations

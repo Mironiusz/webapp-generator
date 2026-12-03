@@ -5,7 +5,7 @@ import sys
 import threading
 from typing import ClassVar, Final, Self, final
 
-from .config import LogLevel, get_settings
+from app.core.config import LogLevel, get_settings
 
 __all__ = [
     "configure_logging",
@@ -32,6 +32,7 @@ class _LevelAwareFormatter(logging.Formatter):
     """Formatuje logi DEBUG szerzej niż pozostałe poziomy."""
 
     def __init__(self) -> None:
+        """Przygotowuje osobne formatery dla logów DEBUG i dla pozostałych poziomów."""
         super().__init__()
 
         self._standard_formatter = logging.Formatter(
@@ -44,6 +45,7 @@ class _LevelAwareFormatter(logging.Formatter):
         )
 
     def format(self, record: logging.LogRecord) -> str:
+        """Formatuje rekord formatem DEBUG albo standardowym, zależnie od jego poziomu."""
         formatter = self._debug_formatter if record.levelno == logging.DEBUG else self._standard_formatter
 
         return formatter.format(record)
@@ -53,6 +55,7 @@ class _ConsoleFormatter(_LevelAwareFormatter):
     """Dodaje kolor ANSI do komunikatu przeznaczonego dla konsoli."""
 
     def format(self, record: logging.LogRecord) -> str:
+        """Formatuje rekord jak klasa bazowa i koloruje go kolorem jego poziomu."""
         formatted_message = super().format(record)
         color = _COLOR_BY_LEVEL.get(record.levelno)
 
@@ -72,6 +75,7 @@ class Logger:
     _initialized: bool
 
     def __new__(cls) -> Self:
+        """Zwraca jedyną instancję loggera i tworzy ją przy pierwszym wywołaniu."""
         with cls._lock:
             if cls._instance is None:
                 instance = super().__new__(cls)
@@ -81,6 +85,7 @@ class Logger:
             return cls._instance
 
     def __init__(self) -> None:
+        """Wczytuje konfigurację loggera tylko przy pierwszym utworzeniu instancji."""
         if self._initialized:
             return
 
@@ -185,9 +190,6 @@ def _resolve_log_level(level: LogLevel) -> int:
 
 def _normalize_logger_name(name: str) -> str:
     """Buduje nazwę loggera należącą do przestrzeni nazw aplikacji."""
-    if not isinstance(name, str):
-        raise TypeError("Nazwa loggera musi być stringiem")
-
     base_logger_name = get_settings().log.base_name
     normalized_name = name.strip()
 

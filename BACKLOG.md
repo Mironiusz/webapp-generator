@@ -27,9 +27,9 @@ Te pliki pozwolą mi łatwiej układać sobie pracę krok po kroku i dzielić j�
 #### Testy
 
 - [x] Podstawowe testy jednostkowe konfiguracji by coś przechodziło `make check`
-- [ ] Testy jednostkowe i integracyjne backend-db
-- [ ] Testy integracyjne endpointów rejestracji, logowania i pobrania użytkownika
-- [ ] Uruchamianie testów w kontenerach
+- [x] Testy jednostkowe i integracyjne backend-db
+- [x] Testy integracyjne endpointów rejestracji, logowania i pobrania użytkownika
+- [x] Uruchamianie testów w kontenerach
 
 #### Uruchomienie i dokumentacja
 
@@ -48,8 +48,8 @@ Te pliki pozwolą mi łatwiej układać sobie pracę krok po kroku i dzielić j�
 
 #### Poprawki
 
-- [ ] Poprawki zgodności i bezpieczeństwa zasugerowane przez czata
-- [ ] Porządki w kodzie i dokumentach
+- [x] Poprawki zgodności i bezpieczeństwa zasugerowane przez czata
+- [x] Porządki w kodzie i dokumentach
 
 ### 2. Szkielet całego pipelinu oraz core
 

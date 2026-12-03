@@ -19,7 +19,7 @@ _UNAVAILABLE_RESPONSE: dict[int | str, dict[str, Any]] = {
     status.HTTP_503_SERVICE_UNAVAILABLE: {"description": "Backend nie jest gotowy do obsługi ruchu"},
 }
 
-SERVICE_STATUS_RESPONSE_CODE_MAP: dict[ServiceStatus, int] = {
+_SERVICE_STATUS_CODES: dict[ServiceStatus, int] = {
     ServiceStatus.OK: status.HTTP_200_OK,
     ServiceStatus.DEGRADED: status.HTTP_503_SERVICE_UNAVAILABLE,
 }
@@ -31,7 +31,7 @@ system_router = APIRouter(
 
 @system_router.get("")
 async def get_health_status() -> GetHealthStatus:
-    """Sprawdza, czy system odpowiada"""
+    """Sprawdza, czy system odpowiada."""
     return GetHealthStatus(
         status=ServiceStatus.OK,
     )
@@ -42,15 +42,14 @@ async def get_db_status(
     session: SessionDep,
     response: Response,
 ) -> GetDatabaseStatus:
-    """Sprawdza, czy baza danych odpowiada"""
-
+    """Sprawdza, czy baza danych odpowiada."""
     service_status = ServiceStatus.DEGRADED
     database_status = await db_connection_check(session)
 
     if database_status is DatabaseStatus.UP:
         service_status = ServiceStatus.OK
 
-    response.status_code = SERVICE_STATUS_RESPONSE_CODE_MAP[service_status]
+    response.status_code = _SERVICE_STATUS_CODES[service_status]
 
     return GetDatabaseStatus(
         status=service_status,
@@ -64,8 +63,7 @@ async def get_ready_status(
     response: Response,
     request: Request,
 ) -> GetReadinessStatus:
-    """Sprawdza, czy baza danych jest gotowa do działania i ma aktualną schemę"""
-
+    """Sprawdza, czy baza danych jest gotowa do działania i ma aktualną schemę."""
     service_status = ServiceStatus.DEGRADED
     database_status = await db_connection_check(session)
     schema_status = SchemaStatus.UNKNOWN
@@ -76,7 +74,7 @@ async def get_ready_status(
     if schema_status is SchemaStatus.READY:
         service_status = ServiceStatus.OK
 
-    response.status_code = SERVICE_STATUS_RESPONSE_CODE_MAP[service_status]
+    response.status_code = _SERVICE_STATUS_CODES[service_status]
 
     return GetReadinessStatus(
         status=service_status,

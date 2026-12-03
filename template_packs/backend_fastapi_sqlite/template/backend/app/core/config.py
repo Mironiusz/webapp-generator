@@ -4,9 +4,9 @@ from enum import StrEnum
 from functools import lru_cache
 from importlib.metadata import version
 from pathlib import Path
-from typing import Literal, Self
+from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, SecretStr, model_validator
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 __all__ = [
@@ -24,11 +24,17 @@ __all__ = [
 
 _PROJECT_ROOT_PATH = Path(__file__).resolve().parents[2]
 
-_MIN_SECRET_LENGTH = 32
-
 _PACKAGE_VERSION = version("backend")
 
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
+
+JwtAlgorithm = Literal["HS256", "HS384", "HS512"]
+
+_MIN_SECRET_LENGTH_BY_ALGORITHM: dict[JwtAlgorithm, int] = {
+    "HS256": 32,
+    "HS384": 48,
+    "HS512": 64,
+}
 
 
 class Environment(StrEnum):
@@ -60,17 +66,18 @@ class ApiSettings(SettingsSection):
 
 
 class AuthSettings(SettingsSection):
-    """Ustawienia autentykacji użytkownika"""
+    """Ustawienia autentykacji użytkownika."""
 
-    algorithm: str = "HS256"
-    token_lifetime_min: int = 60
+    algorithm: JwtAlgorithm = "HS256"
+    token_lifetime_min: Annotated[int, Field(gt=0)] = 60
     secret_key: SecretStr
 
     @model_validator(mode="after")
     def _enforce_auth_rules(self) -> Self:
-        """Upewnia się, że AUTH__SECRET_KEY ma minimalną długość"""
-        if len(self.secret_key.get_secret_value()) < _MIN_SECRET_LENGTH:
-            raise ValueError(f"AUTH__SECRET_KEY musi mieć co najmniej {_MIN_SECRET_LENGTH} znaków")
+        """Pilnuje, żeby AUTH__SECRET_KEY był co najmniej tak długi, jak wymaga wybrany algorytm HMAC (RFC 7518)."""
+        min_length = _MIN_SECRET_LENGTH_BY_ALGORITHM[self.algorithm]
+        if len(self.secret_key.get_secret_value()) < min_length:
+            raise ValueError(f"AUTH__SECRET_KEY dla {self.algorithm} musi mieć co najmniej {min_length} znaków")
 
         return self
 

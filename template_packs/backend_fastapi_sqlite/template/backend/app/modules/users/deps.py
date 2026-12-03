@@ -14,12 +14,15 @@ from app.modules.users.models import User
 
 logger = get_logger(__name__)
 
-security = HTTPBearer()
+bearer_scheme = HTTPBearer()
 
 
-async def get_current_user(session: SessionDep, credentials: Annotated[HTTPAuthorizationCredentials, Depends(security)]) -> User:
-    """Przyjmuje dane z headera oraz sesję, zwraca poprawny obiekt User dla tych danych.
-    Dzięki temu, jeśli kod endpointu używający tego dep wykonuje się, wiemy, że user jest poprawny"""
+async def get_current_user(session: SessionDep, credentials: Annotated[HTTPAuthorizationCredentials, Depends(bearer_scheme)]) -> User:
+    """Zwraca zalogowanego użytkownika na podstawie tokena z nagłówka Authorization.
+
+    Rzuca NotAuthenticatedError, gdy token jest niepoprawny albo użytkownik nie istnieje, i InactiveUserError, gdy konto jest nieaktywne.
+    Endpoint z tą zależnością wykonuje się więc tylko dla poprawnego, aktywnego użytkownika.
+    """
     try:
         sub = decode_access_token(credentials.credentials)
     except TokenValidationError as exc:

@@ -6,10 +6,7 @@ venv
 logs
 *.log
 log/
-.coverage
-.pytest-*
 .cache/*
-!.cache/.gitkeep
 *.egg-info
 build
 dist

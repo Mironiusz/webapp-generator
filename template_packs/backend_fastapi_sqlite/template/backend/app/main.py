@@ -20,7 +20,7 @@ logger = get_logger(__name__)
 
 
 def build_lifespan(settings: Settings) -> Lifespan[FastAPI]:
-    """Buduje handler cyklu życia aplikacji"""
+    """Buduje handler cyklu życia aplikacji."""
 
     @asynccontextmanager
     async def lifespan(_application: FastAPI) -> AsyncGenerator[LifespanState]:
@@ -30,7 +30,7 @@ def build_lifespan(settings: Settings) -> Lifespan[FastAPI]:
         alembic_config = Config(toml_file=settings.database.alembic_config_path)
         alembic_current_head = ScriptDirectory.from_config(alembic_config).get_current_head()
         if alembic_current_head is None:
-            raise RuntimeError("Alembic migration has 0 revisions")
+            raise RuntimeError("Katalog migracji Alembica nie zawiera żadnej rewizji")
 
         engine = build_engine(settings.database)
         db_session_factory = build_orm_session_factory(engine)
@@ -44,13 +44,13 @@ def build_lifespan(settings: Settings) -> Lifespan[FastAPI]:
             }
         finally:
             await engine.dispose()
-            logger.info("Backend finished working")
+            logger.info("Backend zakończył pracę")
 
     return lifespan
 
 
 def create_app(settings: Settings) -> FastAPI:
-    """Buduje instancję FastAPI na podstawie przekazanych ustawień"""
+    """Buduje instancję FastAPI na podstawie przekazanych ustawień."""
     application = FastAPI(
         title=settings.api.title,
         version=settings.api.version,
@@ -59,7 +59,6 @@ def create_app(settings: Settings) -> FastAPI:
         lifespan=build_lifespan(settings),
     )
 
-    application.state.settings = settings
     application.include_router(v1_router)
     application.include_router(system_router)
 

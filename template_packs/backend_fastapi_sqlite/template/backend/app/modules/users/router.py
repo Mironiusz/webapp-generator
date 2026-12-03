@@ -11,12 +11,12 @@ from app.modules.users.exceptions import InactiveUserError, InvalidCredentialsEr
 from app.modules.users.schemas import UserCreate, UserLogin, UserRead, UserTokenResponse
 
 user_router = APIRouter(
-    prefix="",
+    prefix="/auth",
 )
 
 
 @user_router.post(
-    "/auth/register",
+    "/register",
     status_code=status.HTTP_201_CREATED,
     responses=error_responses(
         InvalidRequestDataError,
@@ -24,14 +24,14 @@ user_router = APIRouter(
     ),
 )
 async def create_user(session: SessionDep, payload: UserCreate) -> UserRead:
-    """Tworzy konto użytkownika"""
+    """Tworzy konto użytkownika."""
     result = await service.create_user(session, payload)
 
     return UserRead.model_validate(result)
 
 
 @user_router.post(
-    "/auth/login",
+    "/login",
     responses=error_responses(
         InvalidCredentialsError,
         InactiveUserError,
@@ -39,7 +39,7 @@ async def create_user(session: SessionDep, payload: UserCreate) -> UserRead:
     ),
 )
 async def login_user(session: SessionDep, payload: UserLogin) -> UserTokenResponse:
-    """Autentykuje użytkownika i nadaje mu token"""
+    """Autentykuje użytkownika i nadaje mu token."""
     result = await service.authenticate_user(session, payload)
     token = create_access_token(str(result.id))
 
@@ -47,12 +47,12 @@ async def login_user(session: SessionDep, payload: UserLogin) -> UserTokenRespon
 
 
 @user_router.get(
-    "/auth/me",
+    "/me",
     responses=error_responses(
         NotAuthenticatedError,
         InactiveUserError,
     ),
 )
 async def read_current_user(user: CurrentUserDep) -> UserRead:
-    """Zwraca informacje o aktualnie zalogowanym użytkowniku"""
+    """Zwraca informacje o aktualnie zalogowanym użytkowniku."""
     return UserRead.model_validate(user)

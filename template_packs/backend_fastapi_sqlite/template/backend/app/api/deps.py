@@ -12,7 +12,7 @@ logger = get_logger(__name__)
 
 
 async def get_session(request: Request) -> AsyncGenerator[AsyncSession]:
-    """Tworzy czystą sesję na czas requestu i zamyka ją po odpowiedzi"""
+    """Tworzy czystą sesję na czas requestu i zamyka ją po odpowiedzi."""
     db_session_factory = request.state.db_session_factory
     async with db_session_factory() as session:
         logger.debug("Start sesji")

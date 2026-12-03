@@ -13,6 +13,6 @@ _NAMING_CONVENTION = {
 
 
 class Base(DeclarativeBase):
-    """Wspólna baza dla modeli ORM"""
+    """Wspólna baza dla modeli ORM."""
 
     metadata = MetaData(naming_convention=_NAMING_CONVENTION)
