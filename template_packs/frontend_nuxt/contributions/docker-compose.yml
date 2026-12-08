@@ -1,0 +1,8 @@
+services:
+    frontend:
+        build:
+            context: ./frontend
+        env_file:
+            - frontend/.env
+        ports:
+            - "127.0.0.1:${FRONTEND_PORT:?FRONTEND_PORT is not set in the root .env}:3000"

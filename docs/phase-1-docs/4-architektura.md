@@ -800,7 +800,7 @@ Treść README.md jest podzielona według tego, co jest wspólne dla każdego pr
 
 - wstęp opisuje projekt jako frontend i backend-db stack połączone kontraktem HTTP API, uruchomienie przez `docker compose up -d --build`, zatrzymanie przez `docker compose down`, pliki środowiskowe (14.5) i to, że każda część ma własny katalog z README.md
 - contribution każdego template packa opisuje jego część, czyli technologię, strukturę katalogu, rozszerzanie i komendy developerskie, z odesłaniem do README.md części
-- zakończenie opisuje testy, czyli `make test` w katalogu każdej części i `make happy-path` w katalogu frontendu na działającym projekcie (13.4)
+- zakończenie opisuje testy, czyli `make test` w katalogach frontendu i backendu oraz `make happy-path` w katalogu frontendu na działającym projekcie (13.4)
 
 Wstęp nie zawiera nazwy projektu, bo wartości z konfiguracji trafiają do projektu wyłącznie przez pliki .env (14.5.1).
 

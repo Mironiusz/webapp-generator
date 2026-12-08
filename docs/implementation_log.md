@@ -71,3 +71,11 @@ Kolejnym krokiem jest dla mnie rozpoczęcie pisania testów generatora.
 ## 21.11.2026, 22.11.2026
 
 Przez ten weekend ukończyłem wszystkie brakujące testy i mogę w kolejny kontynuować zwykłą implementację. Od teraz testy będą w moim DoD i będę je pisał na bieżąco.
+
+## 28.11.2026, 29.11.2026
+
+Przez ten weekend zrobiłem trzy pierwsze kroki pipelinu. W tygodniu muszę zająć się przygotowaniem repo FastAPI, by było gotowe na krok czwarty.
+
+## 30.11.2026 - 03.12.2026
+
+W tym tygodniu zrobiłem wszystkie poprawki w kodzie FastAPI i uzupełniłem tam testy. Teraz jestem gotowy, by zająć się już krokiem 4 pipelinu.
