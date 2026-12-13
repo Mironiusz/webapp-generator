@@ -1,10 +1,10 @@
-import subprocess
 from collections.abc import Mapping
 from pathlib import Path
 
 import yaml
 
-from generator.common.errors import GitError, InvalidTemplatePackError
+from generator.common.commands import run_command
+from generator.common.errors import GeneratorError, GitError, InvalidTemplatePackError
 from generator.common.schema import ProjectPart
 from generator.configuration.schema import NormalizedConfig
 from generator.planning.schema import GenerationPlan, SourceFiles
@@ -15,7 +15,6 @@ from generator.settings.logger import get_logger
 
 logger = get_logger(__name__)
 
-GIT_COMMAND_BASE = "git -C"
 GIT_LIST_FILES_ARGS = ("ls-files", "-z", "--cached", "--others", "--exclude-standard")
 GIT_LIST_DELETED_FILES_ARGS = ("ls-files", "-z", "--deleted")
 
@@ -39,19 +38,17 @@ class Planner:
     def _execute_command(self, target_dir: Path, command_args: tuple[str, ...], project_part: ProjectPart | None = None) -> set[Path]:
         """
         Uruchamia komendę gita w podanym katalogu i zwraca zbiór plików, które wypisała, a z podaną częścią tylko pliki z jej katalogu.
-        Brak gita i katalog poza repozytorium gita kończą się błędem GitError, a nie surowym wyjątkiem z subprocess.
+        Błędy run_command, np. brak gita albo katalog poza repozytorium gita, zgłasza jako GitError.
         """
         pathspec = [str(project_part)] if project_part is not None else []
         command = ["git", "-C", str(target_dir), *command_args, "--", *pathspec]
 
         try:
-            result = subprocess.run(command, capture_output=True, check=True, encoding="utf-8")
-        except FileNotFoundError as error:
-            raise GitError("git is not installed or not available in PATH") from error
-        except subprocess.CalledProcessError as error:
-            raise GitError(f"command failed in {target_dir}: {error.stderr.strip()}") from error
+            output = run_command(command)
+        except GeneratorError as error:
+            raise GitError(str(error)) from error
 
-        return {Path(path) for path in result.stdout.split("\0") if path}
+        return {Path(path) for path in output.split("\0") if path}
 
     def _list_files(self, target_dir: Path, excluded: set[Path] | None = None, project_part: ProjectPart | None = None) -> list[Path]:
         """

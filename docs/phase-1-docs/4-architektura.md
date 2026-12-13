@@ -794,7 +794,7 @@ Krok kończy się błędem, jeśli contribution jest pusta albo nie jest poprawn
 
 Generator zapisuje docker-compose.yml od nowa z wczytanych danych, więc komentarze z contributions nie trafiają do projektu, a formatowanie pliku nie zależy od template packa. Komentarzy w docker-compose.yml i tak nie chcę mieć.
 
-Contribution do README.md jest fragmentem w Markdownie, który zaczyna się od nagłówka drugiego poziomu, bo jedyny nagłówek pierwszego poziomu jest we wstępie. To tylko konwencja, krok jej nie sprawdza. Generator zdejmuje z końca każdego fragmentu puste linie i łączy wstęp, contributions i zakończenie jedną pustą linią, a plik kończy się jednym znakiem nowej linii. Dzięki temu wynik nie zależy od tego, jak autor template packa zakończył swój plik. Contribution do README.md, która ma same białe znaki, kończy krok błędem, tak samo jak pusta contribution do docker-compose.yml.
+Contribution do README.md jest fragmentem w Markdownie, który zaczyna się od nagłówka drugiego poziomu, bo jedyny nagłówek pierwszego poziomu jest we wstępie. To tylko konwencja, krok jej nie sprawdza. Generator zdejmuje z początku i z końca każdego fragmentu białe znaki, w tym puste linie, i łączy wstęp, contributions i zakończenie jedną pustą linią, a plik kończy się jednym znakiem nowej linii. Dzięki temu wynik nie zależy od tego, jak autor template packa zaczął i zakończył swój plik. Contribution do README.md, która ma same białe znaki, jest pomijana tak samo jak jej brak.
 
 Treść README.md jest podzielona według tego, co jest wspólne dla każdego projektu (KA-OUT-03, KA-TEST-05):
 

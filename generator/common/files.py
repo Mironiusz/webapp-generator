@@ -1,3 +1,4 @@
+import shutil
 from pathlib import Path
 
 from generator.common.errors import GeneratorError
@@ -27,3 +28,16 @@ def write_text_file(content: str, target_path: Path) -> None:
             f.write(content)
     except OSError as e:
         raise GeneratorError(f"Could not write to {target_path}: {e}") from e
+
+
+def remove_dir(target_dir: Path) -> None:
+    """
+    Usuwa podany katalog albo nic nie robi, jeśli nie istnieje.
+    Błąd systemu plików, np. plik zablokowany przez inny program, zgłasza jako GeneratorError ze ścieżką katalogu.
+    """
+    try:
+        shutil.rmtree(target_dir)
+    except FileNotFoundError:
+        return
+    except OSError as e:
+        raise GeneratorError(f"Could not remove {target_dir}: {e}") from e

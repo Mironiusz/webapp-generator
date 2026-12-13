@@ -1,9 +1,10 @@
-import json
-import shutil
 from pathlib import Path
 
-from generator.common.errors import CleanupError
-from generator.settings.config import COMPOSE_FILE_NAME, METADATA_TEMP_DIR_NAME, STAGING_METADATA_FILE_NAME
+from generator.common.compose import remove_compose_project
+from generator.common.errors import CleanupError, GeneratorError
+from generator.common.files import remove_dir
+from generator.common.metadata import read_temp_dir
+from generator.settings.config import COMPOSE_FILE_NAME
 from generator.settings.logger import get_logger
 
 logger = get_logger(__name__)
@@ -27,24 +28,27 @@ class Cleanup:
 
     def _get_last_temp_dir(self) -> Path | None:
         """
-        Z katalogu stagingu wyciąga zapisaną ścieżkę katalogu kopii tymczasowej.
-        Jeśli ścieżki nie ma lub prowadzi do nieistniejącego katalogu, zwraca None, bo nie ma kopii tymczasowej do usunięcia.
+        Zwraca zapisaną w stagingu ścieżkę katalogu kopii tymczasowej albo None, gdy w stagingu nie ma pliku z metadanymi runa.
+        Błąd odczytu i niepoprawny plik z metadanymi zgłasza jako CleanupError ze ścieżką pliku.
         """
-        metadata_path = self.staging_dir / STAGING_METADATA_FILE_NAME
-        if metadata_path.is_file():
-            with open(metadata_path, encoding="utf-8") as f:
-                meta = json.load(f)
-
-            return Path(meta[METADATA_TEMP_DIR_NAME])
-
-        return None
+        try:
+            return read_temp_dir(self.staging_dir)
+        except GeneratorError as e:
+            raise CleanupError(str(e)) from e
 
     def _stop_containers(self) -> None:
         """
         Zatrzymuje i usuwa kontenery, sieci i wolumeny projektu Docker Compose stagingu oraz obrazy zbudowane dla tego projektu.
         Jeśli w stagingu nie ma docker-compose.yml, nic nie robi, bo zasoby Dockera powstają dopiero po złożeniu tego pliku w kroku 4.
+        Błąd Docker Compose zgłasza jako CleanupError z przyczyną.
         """
-        pass
+        if not self.compose_path.is_file():
+            return
+
+        try:
+            remove_compose_project(self.staging_dir)
+        except GeneratorError as e:
+            raise CleanupError(str(e)) from e
 
     def _remove_dir(self, target_dir: Path) -> None:
         """
@@ -52,11 +56,9 @@ class Cleanup:
         Błąd systemu plików, np. plik zablokowany przez inny program, zgłasza jako CleanupError ze ścieżką katalogu.
         """
         try:
-            shutil.rmtree(target_dir)
-        except FileNotFoundError:
-            return
-        except OSError as e:
-            raise CleanupError(f"Could not remove {target_dir}: {e}") from e
+            remove_dir(target_dir)
+        except GeneratorError as e:
+            raise CleanupError(str(e)) from e
 
     def run_cleanup(self) -> None:
         """

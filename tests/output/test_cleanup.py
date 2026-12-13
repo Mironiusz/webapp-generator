@@ -55,12 +55,13 @@ def test_run_cleanup_passes_interruption_without_changing_it(staging_dir, monkey
     """
     Sprawdza, czy ctrl+c w trakcie cleanupu wychodzi z niego jako KeyboardInterrupt, a nie CleanupError, bo przerwania cleanupu nie blokuję (arch 8.4).
     Ctrl+c jest udawany w trakcie usuwania stagingu, bo tylko tam da się go wywołać w przewidywalnym momencie.
+    Przerwanie pada w shutil.rmtree wołanym przez wspólne remove_dir, więc test sprawdza, że ani remove_dir, ani Cleanup nie zamieniają go na błąd.
     """
 
     def interrupt(*_args, **_kwargs) -> None:
         raise KeyboardInterrupt
 
-    monkeypatch.setattr("generator.output.cleanup.shutil.rmtree", interrupt)
+    monkeypatch.setattr("generator.common.files.shutil.rmtree", interrupt)
 
     with pytest.raises(KeyboardInterrupt):
         Cleanup(staging_dir).run_cleanup()

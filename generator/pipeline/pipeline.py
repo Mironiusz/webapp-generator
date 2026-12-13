@@ -5,7 +5,13 @@ from generator.pipeline.schema import PipelineStep
 from generator.pipeline.steps.step_1 import Step1
 from generator.pipeline.steps.step_2 import Step2
 from generator.pipeline.steps.step_3 import Step3
+from generator.pipeline.steps.step_4 import Step4
+from generator.pipeline.steps.step_11 import Step11
+from generator.pipeline.steps.step_12 import Step12
+from generator.pipeline.steps.step_13 import Step13
+from generator.pipeline.steps.step_14 import Step14
 from generator.planning.schema import GenerationPlan
+from generator.registry.schema import TemplatePackType
 from generator.settings.logger import get_logger
 
 logger = get_logger(__name__)
@@ -114,7 +120,8 @@ class Pipeline:
         """
         Złożenie plików składanych z contributions i zapis stałego .gitignore w roocie projektu.
         """
-        logger.info("Composing files from contributions, saving .gitignore")
+        template_packs = {TemplatePackType.FRONTEND: self.generation_plan.frontend_template_pack, TemplatePackType.BACKEND_DB: self.generation_plan.backend_template_pack}
+        Step4(self.generation_plan.contribution_files, template_packs).write_composed_files()
 
     def _step_5_build_images(self) -> None:
         """
@@ -156,24 +163,24 @@ class Pipeline:
         """
         Zatrzymanie projektu i usunięcie jego zasobów Dockera.
         """
-        logger.info("Stopping project and removing its Docker resources")
+        Step11().stop_project()
 
     def _step_12_copy_to_temp_dir(self) -> None:
         """
         Zapis ścieżki kopii tymczasowej w stagingu i kopia projektu do katalogu tymczasowego w katalogu docelowym.
         Ścieżka jest zapisywana przed kopią, żeby cleanup znalazł częściową kopię także po zabiciu procesu.
         """
-        logger.info("Copying project to temporary directory in output directory")
+        Step12(self.generation_plan.project_dir).copy_project_to_temp()
 
     def _step_13_rename_to_project_dir(self) -> None:
         """
         Zmiana nazwy kopii na katalog projektu.
         """
-        logger.info("Renaming copy to project directory")
+        Step13(self.generation_plan.project_dir).rename_to_project_dir()
         self.project_dir_ready = True
 
     def _step_14_remove_staging(self) -> None:
         """
         Usunięcie katalogu stagingu.
         """
-        logger.info("Removing staging directory")
+        Step14().remove_staging()

@@ -1,5 +1,8 @@
 from collections.abc import Mapping
 from pathlib import Path
+from typing import Any
+
+import yaml
 
 from generator.common.schema import EnvName, EnvValue
 
@@ -17,3 +20,8 @@ def read_env(path: Path) -> dict[str, str]:
 def unwrap_secrets(part_envs: Mapping[EnvName, EnvValue]) -> dict[str, str]:
     """Zwraca sekrety części z rozpakowanymi wartościami, żeby dało się je porównać ze zmiennymi odczytanymi z pliku."""
     return {name: value.get_secret_value() for name, value in part_envs.items()}
+
+
+def read_compose(path: Path) -> Any:
+    """Zwraca dane wczytane z docker-compose.yml, żeby porównać je niezależnie od formatowania pliku."""
+    return yaml.safe_load(path.read_text(encoding="utf-8"))

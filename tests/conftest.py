@@ -55,3 +55,17 @@ def config_data(tmp_path: Path) -> dict[str, Any]:
 def config_path(tmp_path: Path) -> Path:
     """Zwraca ścieżkę do jeszcze nieistniejącego pliku config.yaml w tmp_path."""
     return tmp_path / "config.yaml"
+
+
+@pytest.fixture
+def output_dir_name() -> str:
+    """Zwraca nazwę katalogu docelowego. Test może ją nadpisać przez parametrize, np. nazwą ze spacją."""
+    return "output"
+
+
+@pytest.fixture
+def output_dir(tmp_path: Path, output_dir_name: str) -> Path:
+    """Tworzy pusty katalog docelowy i zwraca jego ścieżkę."""
+    path = tmp_path / output_dir_name
+    path.mkdir()
+    return path

@@ -19,20 +19,6 @@ def staging_dir(tmp_path: Path) -> Path:
 
 
 @pytest.fixture
-def output_dir_name() -> str:
-    """Zwraca nazwę katalogu docelowego. Test może ją nadpisać przez parametrize, np. nazwą ze spacją."""
-    return "output"
-
-
-@pytest.fixture
-def output_dir(tmp_path: Path, output_dir_name: str) -> Path:
-    """Tworzy pusty katalog docelowy i zwraca jego ścieżkę."""
-    path = tmp_path / output_dir_name
-    path.mkdir()
-    return path
-
-
-@pytest.fixture
 def temp_copy_dir(staging_dir: Path, output_dir: Path) -> Path:
     """
     Zapisuje w stagingu ścieżkę kopii tymczasowej i kopiuje do niej tylko backend, jak po błędzie albo przerwaniu w trakcie kroku 12, i zwraca ścieżkę kopii.
