@@ -4,5 +4,6 @@ services:
             context: ./frontend
         env_file:
             - frontend/.env
+            - frontend/.env.local
         ports:
             - "127.0.0.1:${FRONTEND_PORT:?FRONTEND_PORT is not set in the root .env}:3000"

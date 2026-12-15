@@ -29,7 +29,8 @@ Standard opisuje regułę, która obowiązuje każdy pack, także taki, którego
 - Standard nie wymienia konkretnych packów ani ich plików i nie ma kolumn na technologie. Podział na backend i frontend jest w porządku.
 - Reguła, która zależy od języka, np. pisownia nazw, może być podana osobno dla Pythona i TypeScriptu.
 - Nazwa narzędzia albo frameworka może być tylko przykładem, bez którego reguła nadal działa.
-- Mechanizmy i pułapki konkretnego frameworka opisuje plan packa, a po implementacji README części.
+- Mechanizmy i pułapki konkretnego frameworka opisuje plan packa i standard tego packa, a po implementacji README części.
+- Standard konkretnego packa leży w jego katalogu, obok manifestu. Agent, który pracuje nad tym packiem, stosuje go razem ze standardami z tej mapy.
 
 Które packi są objęte standardami, mówi tylko ta mapa.
 
@@ -72,6 +73,7 @@ Które packi są objęte standardami, mówi tylko ta mapa.
 | Testy packa                                      | `2-specyfikacja.md` rozdz. 13 i `standard_tests.md`              |
 | README packa, docstringi                         | `standard_documentation.md`                                      |
 | Praca nad czymś, co było już zmieniane           | `agent_docs/memory/`, jeśli jest wpis                            |
+| Praca nad konkretnym packiem                     | standard w katalogu tego packa, obok manifestu, jeśli jest       |
 | Gotowy przykład packa                            | `template_packs/backend_fastapi_sqlite/`                         |
 
 Gdy po przeczytaniu dokumentów kontrakt nadal jest niejednoznaczny, to pytanie do użytkownika.
@@ -80,6 +82,4 @@ Gdy po przeczytaniu dokumentów kontrakt nadal jest niejednoznaczny, to pytanie 
 
 Tematy, w których reguły świadomie jeszcze nie ma. Nie rozstrzygaj ich domysłem.
 
-- Wersja TypeScriptu w packu Nuxta: manifest podaje 7.0, a parser, z którego korzysta `@nuxt/eslint`, deklaruje zgodność z wersjami poniżej 6.1. Trzeba sprawdzić przebiegiem, czy `lint` i `typecheck` działają z wersją z manifestu, zanim powstanie kod.
-- Testy integracyjne frontendu z backendem (KA-TEST-04): dokumenty nie mówią, czy wołają działający backend i czy należą do `make test`. Rozstrzyga to plan packa frontendu, po pytaniu do mnie.
 - Forma dokumentowania promptów w pracy: `PROMPTS.md` jest moją propozycją do potwierdzenia z promotorem.

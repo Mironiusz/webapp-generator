@@ -23,13 +23,13 @@ Obowiązuje reguła z `docs/standards/README.md`.
 
 ## Rodzaje testów
 
-| Rodzaj                                 | Z czym działa                          | Komenda           |
-| -------------------------------------- | -------------------------------------- | ----------------- |
-| jednostkowy backendu                   | sam kod, bez bazy i HTTP               | `make test`       |
-| integracyjny backendu z bazą           | endpointy i prawdziwy silnik bazy      | `make test`       |
-| jednostkowy frontendu                  | sam kod, z podstawioną odpowiedzią API | `make test`       |
-| integracyjny frontendu z backendem     | klient HTTP aplikacji i backend        | ustala plan packa |
-| happy path, dostarczany przez frontend | cały działający projekt                | `make happy-path` |
+| Rodzaj                                 | Z czym działa                          | Komenda                 |
+| -------------------------------------- | -------------------------------------- | ----------------------- |
+| jednostkowy backendu                   | sam kod, bez bazy i HTTP               | `make test`             |
+| integracyjny backendu z bazą           | endpointy i prawdziwy silnik bazy      | `make test`             |
+| jednostkowy frontendu                  | sam kod, z podstawioną odpowiedzią API | `make test`             |
+| integracyjny frontendu z backendem     | klient HTTP aplikacji i backend        | `make test-integration` |
+| happy path, dostarczany przez frontend | cały działający projekt                | `make happy-path`       |
 
 Wymagają ich `2-specyfikacja.md` rozdz. 13 i kryteria KA-TEST-01 do KA-TEST-06.
 

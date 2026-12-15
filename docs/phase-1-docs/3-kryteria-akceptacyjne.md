@@ -379,7 +379,7 @@ Typ weryfikacji: automatyczna.
 
 ### KA-TEST-05 - Testy wygenerowanego projektu
 
-Kryterium jest spełnione, jeśli README.md wygenerowanego projektu opisuje, jak uruchomić testy frontendu i backendu oraz test happy path.
+Kryterium jest spełnione, jeśli README.md wygenerowanego projektu opisuje, jak uruchomić testy frontendu i backendu, testy integracyjne frontend-backend oraz test happy path.
 
 Typ weryfikacji: ręczna.
 
@@ -499,7 +499,7 @@ Typ weryfikacji: automatyczna i ręczna.
 
 ### KA-EXT-05 - Jawne wymagania dla rozszerzenia
 
-Kryterium jest spełnione, jeśli nowa technologia dostarcza manifest ze wszystkimi danymi wymaganymi przez architekturę (13.4), makefile z targetem `test`, który uruchamia jej testy, a frontend dodatkowo z targetem `happy-path`, oraz deklaruje swoje zależności w natywnym pliku zależności.
+Kryterium jest spełnione, jeśli nowa technologia dostarcza manifest ze wszystkimi danymi wymaganymi przez architekturę (13.4), makefile z targetem `test`, który uruchamia jej testy, a frontend dodatkowo z targetami `test-integration` i `happy-path`, oraz deklaruje swoje zależności w natywnym pliku zależności.
 
 Typ weryfikacji: ręczna.
 

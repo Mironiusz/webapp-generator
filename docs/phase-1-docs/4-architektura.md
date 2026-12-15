@@ -160,7 +160,7 @@ Wszystkie sprawdzenia konfiguracji przed rozpoczęciem generacji. Pierwsza czę�
 
 ### 2.20 Weryfikacja (verification)
 
-Proces sprawdzania w stagingu, czy wygenerowany projekt działa: uruchomienie przez Docker Compose, testy kontraktu HTTP API, testy frontendu i backendu oraz test happy path. Szczegóły opisuje sekcja 15.
+Proces sprawdzania w stagingu, czy wygenerowany projekt działa: uruchomienie przez Docker Compose, testy kontraktu HTTP API, testy frontendu i backendu, testy integracyjne frontend-backend oraz test happy path. Szczegóły opisuje sekcja 15.
 
 ### 2.21 Idempotentność
 
@@ -215,7 +215,7 @@ Generacja składa się z siedmiu etapów. Etapy 5-7 wykonuje pipeline jako ciąg
 
 6. Weryfikacja
    Etap sprawdzenia, czy wygenerowany projekt rzeczywiście spełnia wymagania. Jest to główne odróżnienie tego generatora od prostego kopiowania template'ów. Poprawność projektu nie jest oceniana tym, że pliki powstały, tylko tym, że przechodzą wymagane testy.
-   Weryfikacja uruchamia projekt przez Docker Compose, czeka, aż backend będzie gotowy (GET /health/ready), i uruchamia testy kontraktu HTTP API, testy frontendu i backendu oraz test happy path.
+   Weryfikacja uruchamia projekt przez Docker Compose, czeka, aż backend będzie gotowy (GET /health/ready), i uruchamia testy kontraktu HTTP API, testy frontendu i backendu, testy integracyjne frontend-backend oraz test happy path.
 
 7. Finalizacja
    Ostatni etap, przenoszący zweryfikowany projekt do katalogu docelowego. Jeśli weryfikacja nie zakończy się sukcesem, projekt nie zostaje przeniesiony do katalogu docelowego.
@@ -477,7 +477,7 @@ Kroki pipeline'u:
 7. Sprawdzenie, czy jednorazowe usługi inicjalizujące zakończyły się kodem 0, a backend osiągnął stan healthy.
 8. Uruchomienie testów kontraktu HTTP API na działającym backendzie.
 9. Uruchomienie testów frontendu i backendu.
-10. Uruchomienie testu happy path.
+10. Uruchomienie testów integracyjnych frontend-backend i testu happy path.
 11. Zatrzymanie projektu i usunięcie jego zasobów Dockera.
 12. Zapis ścieżki kopii tymczasowej w stagingu i kopia projektu do katalogu tymczasowego w katalogu docelowym.
 13. Zmiana nazwy kopii na katalog projektu.
@@ -727,7 +727,7 @@ Właścicielem części jest template pack, który deklaruje jej port. Każda cz
 
 Template pack ma w katalogu template katalog każdej swojej części. Template pack bez katalogu którejś z zadeklarowanych części jest niepoprawny, a tworzenie rejestru template packów kończy się błędem. Template pack może deklarować required_envs tylko dla części, których jest właścicielem.
 
-Sposób uruchomienia testów nie jest częścią manifestu. Każdy template pack musi dostarczać makefile z targetem test, który uruchamia jego testy. Makefile leży w katalogu /frontend albo /backend, bo root katalogu template nie trafia do projektu. Template pack frontendu dostarcza też target happy-path, który uruchamia test happy path na działającym projekcie.
+Sposób uruchomienia testów nie jest częścią manifestu. Każdy template pack musi dostarczać makefile z targetem test, który uruchamia jego testy. Makefile leży w katalogu /frontend albo /backend, bo root katalogu template nie trafia do projektu. Template pack frontendu dostarcza też dwa targety, które działają na uruchomionym projekcie: test-integration z testami integracyjnymi frontend-backend i happy-path z testem happy path.
 
 Zależności również nie są częścią manifestu. Template pack deklaruje je w natywnym pliku zależności swojej technologii, na przykład pyproject.toml albo package.json. Zależności między template packami wynikają z ich typów.
 
@@ -758,6 +758,8 @@ Identyfikatorem template packa jest nazwa jego katalogu. Template packiem jest k
 #### 13.7.2 Dobór template packów
 
 Projekt powstaje zawsze z dwóch template packów: jednego frontendu i jednego backend-db stacka. Każdy z nich dostarcza Dockerfile swojej części projektu i swoją contribution do docker-compose.yml. Contribution do docker-compose.yml ma usługę o nazwie każdej części, której template pack jest właścicielem: frontend, backend i database, jeśli template pack deklaruje jej port. Po tych nazwach generator rozpoznaje usługi części projektu, np. backend, którego stan healthy sprawdza krok 7. Pozostałe usługi, np. jednorazowa usługa migracji, mogą mieć dowolne nazwy.
+
+Backend każdego template packa backend-db słucha w kontenerze na porcie 8000, niezależnie od portu hosta z konfiguracji. Testy frontendu działają w sieci Dockera i wołają backend pod adresem http://backend:8000, więc ten sam test działa z każdym backend-db stackiem.
 
 #### 13.7.3 Wykrywanie niewspieranych konfiguracji
 
@@ -800,7 +802,7 @@ Treść README.md jest podzielona według tego, co jest wspólne dla każdego pr
 
 - wstęp opisuje projekt jako frontend i backend-db stack połączone kontraktem HTTP API, uruchomienie przez `docker compose up -d --build`, zatrzymanie przez `docker compose down`, pliki środowiskowe (14.5) i to, że każda część ma własny katalog z README.md
 - contribution każdego template packa opisuje jego część, czyli technologię, strukturę katalogu, rozszerzanie i komendy developerskie, z odesłaniem do README.md części
-- zakończenie opisuje testy, czyli `make test` w katalogach frontendu i backendu oraz `make happy-path` w katalogu frontendu na działającym projekcie (13.4)
+- zakończenie opisuje testy, czyli `make test` w katalogach frontendu i backendu oraz `make test-integration` i `make happy-path` w katalogu frontendu na działającym projekcie (13.4)
 
 Wstęp nie zawiera nazwy projektu, bo wartości z konfiguracji trafiają do projektu wyłącznie przez pliki .env (14.5.1).
 
@@ -872,7 +874,8 @@ Weryfikacja sprawdza w stagingu, czy wygenerowany projekt działa, zanim trafi d
 - sprawdzenie, czy jednorazowe usługi inicjalizujące zakończyły się kodem 0, a backend osiągnął stan healthy na podstawie GET /health/ready
 - uruchomienie testów kontraktu HTTP API z katalogu contracts generatora
 - uruchomienie testów frontendu i backendu przez make test
-- uruchomienie testu happy path
+- uruchomienie testów integracyjnych frontend-backend przez make test-integration
+- uruchomienie testu happy path przez make happy-path
 - zatrzymanie projektu i usunięcie jego zasobów Dockera
 
 Po weryfikacji pipeline wykonuje jeszcze finalizację.
@@ -987,7 +990,7 @@ Kontrakt HTTP API zapewnia spójność komunikacji między frontendem i backende
 
 Kontrakt danych backend-db określa minimalne wymagania wobec danych potrzebnych do działania mechanizmu rejestracji, logowania i pobierania aktualnego użytkownika. Kontrakt danych nie wymusza identycznej fizycznej struktury tabel we wszystkich backendach, ale wymaga, aby każdy backend-db stack zapewniał wymagane zachowanie.
 
-Testy kontraktu sprawdzają w weryfikacji, czy backend spełnia kontrakt HTTP API, testy integracyjne backendu, czy backend komunikuje się z bazą danych, a test happy path frontendu, czy działa przepływ rejestracji, logowania i pobrania danych aktualnego użytkownika.
+Testy kontraktu sprawdzają w weryfikacji, czy backend spełnia kontrakt HTTP API, testy integracyjne backendu, czy backend komunikuje się z bazą danych, testy integracyjne frontendu, czy klient HTTP frontendu rozumie odpowiedzi backendu, a test happy path, czy działa przepływ rejestracji, logowania i pobrania danych aktualnego użytkownika.
 
 ### 19.5 Kryteria idempotentności
 

@@ -41,7 +41,7 @@ Makefile w katalogu części ma w każdym packu te same cele. Kto zna jeden pack
 
 Narzędzie dla każdego celu ustala plan. Jeśli inny pack w tym samym języku ma już narzędzie dla danego celu, nowy pack używa tego samego.
 
-Cele `test` i `happy-path` wynikają z `4-architektura.md` rozdz. 13.4. Jeśli technologia nie ma sensownego narzędzia dla któregoś celu, plan pomija ten cel i podaje powód.
+Cele `test`, `test-integration` i `happy-path` wynikają z `4-architektura.md` rozdz. 13.4. Jeśli technologia nie ma sensownego narzędzia dla któregoś celu, plan pomija ten cel i podaje powód.
 
 Wersje narzędzi są przypięte w pliku zależności packa, żeby ten sam kod dawał zawsze ten sam wynik.
 
