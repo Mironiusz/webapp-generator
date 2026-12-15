@@ -105,7 +105,7 @@ ignore_names = [
 
 [tool.deptry]
 optional_dependencies_dev_groups = ["dev"]
-extend_exclude = ["template_packs", "TEMP"]
+extend_exclude = ["template_packs", "TEMP", ".claude"]
 
 [tool.coverage.run]
 data_file = ".cache/coverage"
