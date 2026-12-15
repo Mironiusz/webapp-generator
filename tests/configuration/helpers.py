@@ -22,7 +22,7 @@ def normalize_config(config_data: dict[str, Any], frontend_manifest_data: dict[s
 
 def validate_config(normalized_config_data: dict[str, Any]) -> None:
     """Waliduje dane znormalizowanej konfiguracji tak, jak robi to generator po normalizacji."""
-    Validator(NormalizedConfig.model_validate(normalized_config_data)).run_validation()
+    Validator(NormalizedConfig.model_validate(normalized_config_data), force=False).run_validation()
 
 
 def get_secret_values(envs: Mapping[ProjectPart, Mapping[EnvName, EnvValue]]) -> dict[str, dict[str, str]]:

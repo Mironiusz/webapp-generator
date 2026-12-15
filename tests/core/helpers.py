@@ -1,9 +1,12 @@
 from functools import partial
+from pathlib import Path
 
 import pytest
 
 from generator.common.errors import CleanupError
 from generator.core.core import Core
+
+CONFIG_PATH = Path("config.yaml")
 
 LAST_STEP = 14
 
@@ -20,13 +23,21 @@ CLEANUP_FAILURES = [
 ]
 
 
+def run_generator() -> None:
+    """
+    Uruchamia run_generator na nowym Core.
+    Plik z CONFIG_PATH nie musi istnieć, bo testy przebiegu podmieniają wczytanie konfiguracji.
+    """
+    Core(CONFIG_PATH, force=False).run_generator()
+
+
 def catch_run_generator() -> BaseException | None:
     """
     Uruchamia run_generator na nowym Core i zwraca wyjątek, który z niego wyszedł, albo None po udanej generacji.
     Łapie też KeyboardInterrupt, bo wypuszczony z testu przerwałby całą sesję pytesta, zamiast oblać jeden test.
     """
     try:
-        Core().run_generator()
+        run_generator()
     except (Exception, KeyboardInterrupt) as e:
         return e
     return None

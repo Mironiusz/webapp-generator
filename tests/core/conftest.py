@@ -3,7 +3,7 @@ from __future__ import annotations
 import runpy
 from collections.abc import Callable, Iterator
 from pathlib import Path
-from typing import Self
+from typing import Any, Self
 from unittest.mock import Mock
 
 import pytest
@@ -11,7 +11,7 @@ import pytest
 from generator.configuration.schema import ConfigFile, NormalizedConfig
 from generator.core.core import Core
 from generator.planning.schema import GenerationPlan
-from tests.core.helpers import LAST_STEP, PROJECT_DIR_STEP
+from tests.core.helpers import CONFIG_PATH, LAST_STEP, PROJECT_DIR_STEP
 
 MAIN_PATH = Path(__file__).resolve().parents[2] / "main.py"
 
@@ -86,22 +86,27 @@ def tmp_template_packs(tmp_path, monkeypatch) -> Path:
 
 
 @pytest.fixture
-def core(request) -> Core:
+def core(request, config_path: Path) -> Core:
     """
     Zwraca Core z rejestrem wczytanym z testowych template packów, tak jak robi to run_generator() przed wczytaniem konfiguracji.
+    Core czyta plik konfiguracyjny z config_path, więc test zapisuje go pod tą ścieżką.
     Fixture fake_template_packs jest pobierany przez request, bo potrzebna jest tylko podmiana ścieżki do template packów, a nieużyty argument zgłasza ruff.
     """
     request.getfixturevalue("fake_template_packs")
-    core = Core()
+    core = Core(config_path, force=False)
     core.available_packs = core._load_available_packs()
     return core
 
 
 @pytest.fixture
-def core_config_path(config_path: Path, monkeypatch) -> Path:
-    """Patchuje CONFIG_FILE_PATH w Core ścieżką z config_path i ją zwraca, bo dopóki CLI jest mockiem, Core czyta plik konfiguracyjny tylko z tej stałej."""
-    monkeypatch.setattr("generator.core.core.CONFIG_FILE_PATH", config_path)
-    return config_path
+def previous_project_file(normalized_config_data: dict[str, Any]) -> Path:
+    """Tworzy niepusty katalog projektu, jaki zostaje po poprzedniej generacji, i zwraca ścieżkę pliku, który w nim leży."""
+    project = normalized_config_data["project"]
+    project_dir = Path(project["output_dir"], project["name"])
+    project_dir.mkdir()
+    file = project_dir / "README.md"
+    file.write_text("previous project", encoding="utf-8")
+    return file
 
 
 @pytest.fixture
@@ -149,16 +154,18 @@ def fake_cleanup(monkeypatch) -> FakeCleanup:
 
 
 @pytest.fixture
-def run_main(monkeypatch, tmp_path) -> Callable[[], int | str | None]:
+def run_main(monkeypatch, tmp_path) -> Callable[..., int | str | None]:
     """
     Zwraca funkcję, która uruchamia main.py tak jak z konsoli i zwraca kod wyjścia.
     main.py działa w tmp_path i bez konfiguracji loggera, żeby nie pisać do log/generator.log i żeby komunikaty trafiały do caplog.
+    main.py dostaje CONFIG_PATH i flagi podane w wywołaniu funkcji, bo bez podmiany sys.argv parsowałby argumenty pytesta.
     """
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr("generator.settings.logger.configure_logging", lambda: None)
 
-    def run() -> int | str | None:
+    def run(*flags: str) -> int | str | None:
         """Uruchamia main.py jako skrypt i zwraca kod z SystemExit albo 0, gdy main.py kończy się bez niego."""
+        monkeypatch.setattr("sys.argv", [str(MAIN_PATH), str(CONFIG_PATH), *flags])
         try:
             runpy.run_path(str(MAIN_PATH), run_name="__main__")
         except SystemExit as e:

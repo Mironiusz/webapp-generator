@@ -182,11 +182,13 @@ Te pliki pozwolą mi łatwiej układać sobie pracę krok po kroku i dzielić j�
 
 #### CLI
 
-- [ ] Wybór frameworka pod CLI. Sprawdzenie go i przetestowanie możliwości
+- [x] Wybór frameworka pod CLI. Sprawdzenie go i przetestowanie możliwości
+- [x] Implementacja części argparse
+- [ ] Implementacja części questionary
 - [ ] Zebranie danych wejściowych od użytkownika
 - [ ] Zapis odpowiedzi kreatora jako plik konfiguracyjny
 - [ ] Obsługa przejścia przez cały proces przez CLI
-- [ ] Flaga --force
+- [x] Flaga --force
 - [x] Kody wyjścia generatora
 
 #### Statistics

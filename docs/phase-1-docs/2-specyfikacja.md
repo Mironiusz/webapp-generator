@@ -1,6 +1,6 @@
 # Specyfikacja
 
-Stan: 01.11.2026
+Stan: 15.12.2026
 
 ## 1. Cel dokumentu
 
@@ -49,7 +49,7 @@ Po zakończeniu kreatora generator zapisuje odpowiedzi jako plik konfiguracyjny 
 
 ### 4.2 Tryb pliku konfiguracyjnego
 
-Generator przyjmuje plik konfiguracyjny i działa bez jakiejkolwiek interakcji. Sytuacje, które w kreatorze wymagają potwierdzenia użytkownika, czyli niepusty katalog projektu i port zajęty przez inny proces, w trybie pliku konfiguracyjnego kończą się błędem, chyba że generator uruchomiono z flagą `--force`.
+Generator przyjmuje plik konfiguracyjny i działa bez jakiejkolwiek interakcji. Niepusty katalog projektu, który w kreatorze wymaga potwierdzenia użytkownika, w trybie pliku konfiguracyjnego kończy się błędem, chyba że generator uruchomiono z flagą `--force`.
 
 ## 5. Dane wejściowe generatora
 
@@ -124,7 +124,7 @@ Generator musi przerwać działanie przed rozpoczęciem generacji, jeśli:
 - katalog docelowy nie istnieje albo nie pozwala na zapis
 - katalog projektu istnieje i nie jest pusty, a użytkownik nie potwierdził jego użycia ani nie użył flagi `--force`
 - porty części projektu są skonfliktowane
-- port części projektu jest zajęty przez inny proces, a użytkownik nie potwierdził jego użycia w kreatorze ani nie użył flagi `--force`
+- port części projektu jest zajęty przez inny proces
 - zmienne środowiskowe są niepoprawne
 
 ## 9. Wymagania funkcjonalne wygenerowanej aplikacji

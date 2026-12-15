@@ -1,6 +1,6 @@
 # Architektura
 
-Stan: 29.11.2026
+Stan: 15.12.2026
 
 ## 1 Wstęp
 
@@ -442,7 +442,7 @@ Rodzaj błędu wpływa tylko na komunikat dla użytkownika, a nie na cleanup. B�
 
 Jeśli cleanup też zakończy się błędem albo użytkownik go przerwie, użytkownik dostaje najpierw pierwotny błąd, a potem informację, że cleanup się nie udał albo został przerwany (8.4). Kod wyjścia wynika wtedy z pierwotnego błędu.
 
-Generator kończy działanie kodem wyjścia 0 po udanej generacji, 1 po błędzie i 130 po przerwaniu przez użytkownika.
+Generator kończy działanie kodem wyjścia 0 po udanej generacji, 1 po błędzie, 2 po podaniu niepoprawnych argumentów w konsoli i 130 po przerwaniu przez użytkownika.
 
 ### 6.11 Zbieranie statystyk
 
@@ -595,7 +595,7 @@ Oba zakończą się utworzeniem identycznej konfiguracji. Różnice są wyłącz
 
 Kreator sprawdza dane po każdym pytaniu i od razu daje użytkownikowi możliwość ich poprawienia.
 Plik konfiguracyjny jest sprawdzany jako całość. Niepoprawny plik kończy się rzuceniem błędu z informacją, co należy zmienić.
-W trybie pliku konfiguracyjnego sytuacje, które kreator rozwiązuje potwierdzeniem, czyli niepusty katalog projektu i port zajęty przez inny proces, kończą się błędem, chyba że generator uruchomiono z flagą `--force`.
+Niepusty katalog projektu kreator rozwiązuje potwierdzeniem, a w trybie pliku konfiguracyjnego kończy się on błędem, chyba że generator uruchomiono z flagą `--force`.
 
 ### 10.3 Konfiguracja projektu
 
@@ -613,7 +613,7 @@ Wybór template packa z dostępnych backendów. Plik konfiguracyjny jest walidow
 
 ### 10.6 Konfiguracja portów
 
-Konflikt portów oznacza, że dwie części projektu mają ten sam port hosta. Port zajęty oznacza, że port hosta jest używany przez inny proces na komputerze użytkownika. Plik konfiguracyjny może podać port dla każdej części projektu. Null albo brak wpisu oznacza port domyślny z manifestu template packa. Część projektu istnieje w generowanym projekcie, jeśli któryś z wybranych template packów deklaruje dla niej port. Część, która nie istnieje, nie dostaje portu, a podany dla niej port jest pomijany z ostrzeżeniem. Kreator od razu sprawdza, czy port nie ma konfliktu i czy nie jest zajęty. Nie można użyć portu z konfliktem, ale port zajęty jest przepuszczany z ostrzeżeniem wymagającym potwierdzenia.
+Konflikt portów oznacza, że dwie części projektu mają ten sam port hosta. Port zajęty oznacza, że port hosta jest używany przez inny proces na komputerze użytkownika. Plik konfiguracyjny może podać port dla każdej części projektu. Null albo brak wpisu oznacza port domyślny z manifestu template packa. Część projektu istnieje w generowanym projekcie, jeśli któryś z wybranych template packów deklaruje dla niej port. Część, która nie istnieje, nie dostaje portu, a podany dla niej port jest pomijany z ostrzeżeniem. Kreator od razu sprawdza, czy port nie ma konfliktu i czy nie jest zajęty. Nie można użyć portu z konfliktem ani portu zajętego, bo weryfikacja uruchamia projekt na portach z konfiguracji.
 
 ### 10.7 Konfiguracja środowiskowa
 

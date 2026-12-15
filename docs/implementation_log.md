@@ -79,3 +79,17 @@ Przez ten weekend zrobiłem trzy pierwsze kroki pipelinu. W tygodniu muszę zaj�
 ## 30.11.2026 - 03.12.2026
 
 W tym tygodniu zrobiłem wszystkie poprawki w kodzie FastAPI i uzupełniłem tam testy. Teraz jestem gotowy, by zająć się już krokiem 4 pipelinu.
+
+## 12.12.2026, 13.12.2026
+
+Ukończyłem wszystkie budujące kroki pipelinu - 4, 11, 12, 13, 14. Teraz pora na generację repo nuxta.
+
+## 15.12.2026
+
+Dzisiaj niestety musiałem skazić moje repo agentowymi worflowami i standardami. Skoro już mam generować coś z agentami i powinienem dokumentować prompty, można zrobić to porządnie.
+
+Workflow to chain SEED -> SHAPE -> PRD -> PLAN -> REVIEW. Standardy pilnują, by kod był wysokiej jakości. Wszystko zaimplementuję z regulatorem C=100, by mieć największą kontrolę nad kodem.
+
+Oczywiście po implementacji z agentem zrobię dokładne code review.
+
+Dodaję też dzisiaj całe CLI.

@@ -16,16 +16,16 @@ from generator.settings.logger import get_logger
 
 logger = get_logger(__name__)
 
-CONFIG_FILE_PATH = Path(r"C:\wju\Thesis\generator\cli\example_config_file.yaml")
-
 
 class Core:
     available_packs: dict[str, TemplatePack]
 
-    def __init__(self) -> None:
+    def __init__(self, config_path: Path, force: bool) -> None:
         """
         Tworzy Core.
         """
+        self.config_path = config_path
+        self.force = force
         logger.info("Core created")
 
     def _load_available_packs(self) -> dict[str, TemplatePack]:
@@ -41,15 +41,11 @@ class Core:
 
     def _get_config(self) -> ConfigFile:
         """
-        Uruchamia CLI.
-        W CLI użytkownik wybiera tryb: kreator albo plik konfiguracyjny.
-        Następnie CLI pyta użytkownika o wszystko, czego potrzebuje,
-        a następnie zwraca pozyskane dane.
+        Wczytuje plik konfiguracyjny podany w argumentach.
+        Sprawdza też, czy wskazane w nim template packi istnieją i mają właściwy typ (6.4).
         """
 
-        logger.info("[mock] CLI opened")
-
-        loader = ConfLoader(CONFIG_FILE_PATH)
+        loader = ConfLoader(self.config_path)
         config_file = loader.get_config()
         logger.info("Config file loaded")
 
@@ -85,7 +81,7 @@ class Core:
 
     def _validate_config(self, config: NormalizedConfig) -> NormalizedConfig:
         """Spełnia 6.6"""
-        validator = Validator(config)
+        validator = Validator(config, self.force)
         validator.run_validation()
 
         logger.info("Config validated")

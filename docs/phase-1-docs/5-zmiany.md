@@ -1,6 +1,6 @@
 # Zmiany zakresu
 
-Stan: 01.11.2026
+Stan: 15.12.2026
 
 ## 1 Cel dokumentu
 
@@ -77,7 +77,7 @@ Przy przeglądzie wyszło kilka miejsc, w których dokumenty nie tylko różnie 
 - wartości z konfiguracji trafiają do projektu wyłącznie przez pliki .env, więc template pack zostaje działającą aplikacją, którą da się uruchomić bez generatora
 - pipeline ma stałą listę kroków, a plan generacji tylko ją parametryzuje
 - test happy path jest we frontendzie, a wspólne testy kontraktu w generatorze, więc oba piszę raz i sprawdzają każdy backend
-- niepusty katalog projektu i zajęty port w trybie pliku konfiguracyjnego przechodzą tylko z flagą `--force`
+- niepusty katalog projektu w trybie pliku konfiguracyjnego przechodzi tylko z flagą `--force`, a zajęty port jest zawsze błędem, bo weryfikacja uruchamia projekt na tych samych portach
 
 ## 6 Pliki w roocie projektu
 

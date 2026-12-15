@@ -1,6 +1,6 @@
 # Kryteria akceptacyjne
 
-Stan: 01.11.2026
+Stan: 15.12.2026
 
 ## 1. Cel dokumentu
 
@@ -419,7 +419,7 @@ Typ weryfikacji: automatyczna.
 
 ### KA-NEG-03 - Konflikt portów albo zajęty port
 
-Kryterium jest spełnione, jeśli konflikt portów kończy się błędem walidacji, a port zajęty przez inny proces kończy się błędem walidacji w trybie pliku konfiguracyjnego uruchomionym bez flagi `--force`.
+Kryterium jest spełnione, jeśli konflikt portów i port zajęty przez inny proces kończą się błędem walidacji.
 
 Typ weryfikacji: automatyczna.
 

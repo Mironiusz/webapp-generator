@@ -1,15 +1,29 @@
 import logging
-from unittest.mock import Mock
+from unittest.mock import Mock, create_autospec
 
 import pytest
 
 from generator.common.errors import CleanupError, GeneratorError, InvalidConfigurationError
 from generator.core.core import Core
-from tests.core.helpers import CLEANUP_FAILURES, LAST_STEP, LOCKED_STAGING_REASON, PROJECT_TESTS_STEP
+from tests.core.helpers import CLEANUP_FAILURES, CONFIG_PATH, LAST_STEP, LOCKED_STAGING_REASON, PROJECT_TESTS_STEP
 
 pytestmark = pytest.mark.usefixtures("stubbed_stages", "fake_pipeline", "fake_cleanup")
 
 STEP_ERROR_REASON = "Backend tests failed: test_login_returns_token"
+
+
+@pytest.mark.parametrize(("flags", "force"), [([], False), (["--force"], True)], ids=["without_force", "with_force"])
+def test_main_passes_arguments_to_core(run_main, monkeypatch, flags, force):
+    """
+    Sprawdza, czy ścieżka pliku konfiguracyjnego i flaga --force podane w konsoli trafiają do Core (KA-GEN-01, KA-GEN-03, spec 4.2).
+    Parametryzacja: uruchomienie bez flagi, uruchomienie z flagą --force.
+    """
+    core_class = create_autospec(Core)
+    monkeypatch.setattr("generator.core.Core", core_class)
+
+    run_main(*flags)
+
+    core_class.assert_called_once_with(CONFIG_PATH, force)
 
 
 def test_main_exits_with_code_0_after_successful_generation(run_main):

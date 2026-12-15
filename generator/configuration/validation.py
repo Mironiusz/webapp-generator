@@ -24,8 +24,9 @@ class Validator:
     - sprawdzenie, czy katalog docelowy istnieje i pozwala na zapis, a katalog projektu nie istnieje albo jest pusty
     """
 
-    def __init__(self, normalized_config: NormalizedConfig):
+    def __init__(self, normalized_config: NormalizedConfig, force: bool):
         self.normalized_config = normalized_config
+        self.force = force
 
     def _check_port_conflicts(self) -> None:
         """Sprawdza, czy porty znormalizowanej konfiguracji nie mają konfliktów."""
@@ -97,6 +98,7 @@ class Validator:
         """
         Sprawdza, czy katalog projektu nie istnieje albo jest pusty.
         Katalog projektu, którego zawartości nie da się odczytać, kończy się błędem InvalidConfigurationError.
+        Jeśli katalog projektu istnieje i ma zawartość, brak flagi --force kończy się błędem.
         """
         project_dir = self.normalized_config.project.output_dir / self.normalized_config.project.name
         logger.debug("Project dir: %s", project_dir)
@@ -109,7 +111,7 @@ class Validator:
         except PermissionError as e:
             raise InvalidConfigurationError(f"Your project directory {project_dir} cannot be read") from e
 
-        if is_not_empty:
+        if is_not_empty and not self.force:
             raise InvalidConfigurationError(f"Your project directory {project_dir} is not empty")
 
     def run_validation(self) -> None:

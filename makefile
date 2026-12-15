@@ -45,4 +45,4 @@ check: lint typecheck deps
 full-check: lint typecheck deps deadcode security audit test
 
 run:
-	$(PYTHON) main.py
+	$(PYTHON) main.py $(ARGS)

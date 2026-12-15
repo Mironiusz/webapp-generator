@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import socket
 from pathlib import Path
 from typing import Any
 
@@ -48,6 +49,29 @@ def config_data(tmp_path: Path) -> dict[str, Any]:
         },
         "frontend": "test_frontend",
         "backend": "test_backend",
+    }
+
+
+@pytest.fixture
+def normalized_config_data(config_data) -> dict[str, Any]:
+    """
+    Zwraca dane poprawnej znormalizowanej konfiguracji z wolnymi portami frontend i backend, sekcjami envs dla obu części i tmp_path jako katalogiem docelowym.
+    Wolne porty przydziela system, bo stałe porty, np. 3000 i 8000, mogą być zajęte przez serwery deweloperskie.
+    Sekcja project jest wspólna z config_data.
+    """
+    with socket.socket() as frontend_socket, socket.socket() as backend_socket:
+        frontend_socket.bind(("0.0.0.0", 0))
+        backend_socket.bind(("0.0.0.0", 0))
+        frontend_port = frontend_socket.getsockname()[1]
+        backend_port = backend_socket.getsockname()[1]
+
+    return {
+        **config_data,
+        "ports": {"frontend": frontend_port, "backend": backend_port},
+        "envs": {
+            "frontend": {"NUXT_SESSION_PASSWORD": "test-frontend-secret-0123456789ab"},
+            "backend": {"AUTH__SECRET_KEY": "test-backend-secret-0123456789abc"},
+        },
     }
 
 

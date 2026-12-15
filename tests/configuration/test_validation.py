@@ -24,7 +24,7 @@ def test_run_validation_passes_for_valid_config(normalized_config_data, tmp_path
     elif target_dir_state == "empty_project_dir":
         (tmp_path / normalized_config_data["project"]["name"]).mkdir()
 
-    Validator(NormalizedConfig.model_validate(normalized_config_data)).run_validation()
+    Validator(NormalizedConfig.model_validate(normalized_config_data), force=False).run_validation()
 
 
 def test_run_validation_raises_on_port_conflict(normalized_config_data):

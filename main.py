@@ -1,5 +1,7 @@
+import sys
 from typing import NoReturn
 
+from generator.cli.arguments import parse_arguments
 from generator.common.errors import GeneratorError
 from generator.core import Core
 from generator.settings.logger import configure_logging, get_logger
@@ -19,9 +21,10 @@ def exit_with_error(message: str, error: BaseException, exit_code: int, with_sta
     raise SystemExit(exit_code) from error
 
 
+arguments = parse_arguments(sys.argv[1:])
 configure_logging()
 
-core = Core()
+core = Core(arguments.config_path, arguments.force)
 
 try:
     core.run_generator()
