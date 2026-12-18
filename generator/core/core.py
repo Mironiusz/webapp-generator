@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from generator.cli.wizard import Wizard
 from generator.common.errors import CleanupError, InvalidTemplatePackError, UnknownTemplatePackError
 from generator.configuration.loader import Loader as ConfLoader
 from generator.configuration.normalization import Normalizer
@@ -20,7 +21,7 @@ logger = get_logger(__name__)
 class Core:
     available_packs: dict[str, TemplatePack]
 
-    def __init__(self, config_path: Path, force: bool) -> None:
+    def __init__(self, config_path: Path | None, force: bool) -> None:
         """
         Tworzy Core.
         """
@@ -41,13 +42,17 @@ class Core:
 
     def _get_config(self) -> ConfigFile:
         """
-        Wczytuje plik konfiguracyjny podany w argumentach.
-        Sprawdza też, czy wskazane w nim template packi istnieją i mają właściwy typ (6.4).
+        Zwraca konfigurację z pliku podanego w argumentach, a bez pliku z kreatora, który zbiera też zgodę na zastąpienie katalogu projektu.
+        Sprawdza też, czy wskazane w niej template packi istnieją i mają właściwy typ (6.4).
         """
 
-        loader = ConfLoader(self.config_path)
-        config_file = loader.get_config()
-        logger.info("Config file loaded")
+        if self.config_path is None:
+            answers = Wizard(self.available_packs, self.force).get_answers()
+            config_file = answers.config_file
+            self.force = answers.force
+        else:
+            config_file = ConfLoader(self.config_path).get_config()
+            logger.info("Config file loaded")
 
         if config_file.backend not in self.available_packs:
             raise UnknownTemplatePackError(config_file.backend)

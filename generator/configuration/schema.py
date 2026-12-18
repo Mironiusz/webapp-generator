@@ -18,13 +18,17 @@ def _ensure_absolute(path: Path) -> Path:
     return path
 
 
+ProjectName = Annotated[str, StringConstraints(pattern=r"^[a-z](?:[a-z0-9_-]*[a-z0-9])?$", max_length=PROJECT_NAME_MAX_LENGTH)]
+OutputDir = Annotated[Path, AfterValidator(_ensure_absolute)]
+
+
 class ProjectConfig(StrictModel):
     """
     Sekcja project: nazwa projektu i katalog, w którym projekt powstanie.
     """
 
-    name: Annotated[str, StringConstraints(pattern=r"^[a-z](?:[a-z0-9_-]*[a-z0-9])?$", max_length=PROJECT_NAME_MAX_LENGTH)]
-    output_dir: Annotated[Path, AfterValidator(_ensure_absolute)]
+    name: ProjectName
+    output_dir: OutputDir
 
 
 class ConfigFile(StrictModel):

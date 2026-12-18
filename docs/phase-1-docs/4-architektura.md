@@ -378,7 +378,7 @@ CLI obsługuje dwa tryby wejścia:
 - tryb kreatora
 - tryb pliku konfiguracyjnego
 
-Po zakończeniu kreatora, przed normalizacją, CLI zapisuje odpowiedzi jako plik konfiguracyjny `<project.name>.yaml` w bieżącym katalogu i wypisuje jego ścieżkę. Jeśli taki plik już istnieje, CLI pyta, czy go nadpisać.
+Po zakończeniu kreatora, przed normalizacją, CLI zapisuje odpowiedzi jako plik konfiguracyjny `<project.name>.yaml` w bieżącym katalogu i wypisuje jego ścieżkę. Jeśli taki plik już istnieje, CLI pyta, czy go nadpisać. Odmowa nadpisania albo nieudany zapis nie przerywa generacji. Sekrety podane przez użytkownika są w pliku zapisane jawnie, a wylosowanych w nim nie ma.
 
 CLI wyświetla użytkownikowi:
 
@@ -595,7 +595,7 @@ Oba zakończą się utworzeniem identycznej konfiguracji. Różnice są wyłącz
 
 Kreator sprawdza dane po każdym pytaniu i od razu daje użytkownikowi możliwość ich poprawienia.
 Plik konfiguracyjny jest sprawdzany jako całość. Niepoprawny plik kończy się rzuceniem błędu z informacją, co należy zmienić.
-Niepusty katalog projektu kreator rozwiązuje potwierdzeniem, a w trybie pliku konfiguracyjnego kończy się on błędem, chyba że generator uruchomiono z flagą `--force`.
+Niepusty katalog projektu kreator rozwiązuje potwierdzeniem, a w trybie pliku konfiguracyjnego kończy się on błędem, chyba że generator uruchomiono z flagą `--force`. Kreator uruchomiony z flagą `--force` nie pyta o potwierdzenie.
 
 ### 10.3 Konfiguracja projektu
 

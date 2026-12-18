@@ -1,0 +1,10 @@
+version: 1
+project:
+  name: test1
+  output_dir: C:\wju\MyProjects
+frontend: frontend_nuxt
+backend: backend_fastapi_sqlite
+ports:
+  frontend: 3000
+  backend: 8000
+envs: {}

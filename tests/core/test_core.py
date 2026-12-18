@@ -1,8 +1,9 @@
 import socket
-from unittest.mock import Mock
+from unittest.mock import Mock, create_autospec
 
 import pytest
 
+from generator.cli.wizard import Wizard, WizardAnswers
 from generator.common.errors import CleanupError, GeneratorError, InvalidConfigurationError
 from generator.configuration.schema import ConfigFile, NormalizedConfig
 from generator.core.core import Core
@@ -34,6 +35,24 @@ def test_get_config_returns_config_for_frontend_and_backend_from_registry(core, 
     config_file = core._get_config()
 
     assert config_file == ConfigFile.model_validate(config_data)
+
+
+def test_get_config_returns_config_from_wizard_without_config_path(core, config_data, monkeypatch):
+    """
+    Sprawdza, czy bez ścieżki pliku konfiguracyjnego Core bierze z kreatora konfigurację i zgodę na zastąpienie katalogu projektu (KA-GEN-02, arch 6.3, 10.2).
+    Kreator dostaje packi z rejestru, z których wybiera użytkownik (arch 10.4).
+    """
+    config_from_wizard = ConfigFile.model_validate(config_data)
+    wizard_class = create_autospec(Wizard)
+    wizard_class.return_value.get_answers.return_value = WizardAnswers(config_from_wizard, force=True)
+    monkeypatch.setattr("generator.core.core.Wizard", wizard_class)
+    core.config_path = None
+
+    config_file = core._get_config()
+
+    assert config_file == config_from_wizard
+    assert core.force is True
+    wizard_class.assert_called_once_with(core.available_packs, False)
 
 
 @pytest.mark.parametrize("frontend", ["unknown_pack", "test_backend"])

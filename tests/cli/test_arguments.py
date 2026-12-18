@@ -19,12 +19,9 @@ def test_parse_arguments_returns_force_when_flag_is_given(args):
     assert parse_arguments(args) == Args(config_path=Path("config.yaml"), force=True)
 
 
-def test_parse_arguments_exits_with_error_without_config_path():
-    """Sprawdza, czy uruchomienie bez pliku konfiguracyjnego kończy się kodem wyjścia 2, dopóki CLI nie ma trybu kreatora (KA-NEG-04, arch 6.10)."""
-    with pytest.raises(SystemExit) as pr:
-        parse_arguments([])
-
-    assert pr.value.code == 2
+def test_parse_arguments_returns_no_config_path_without_arguments():
+    """Sprawdza, czy uruchomienie bez argumentów zwraca brak ścieżki, czyli wybór trybu kreatora, a nie błąd (KA-GEN-02, arch 6.3)."""
+    assert parse_arguments([]) == Args(config_path=None, force=False)
 
 
 @pytest.mark.parametrize("args", [["config.yaml", "--forc"], [r"C:\moje", r"projekty\config.yaml"]], ids=["typo_in_force", "unquoted_path_with_space"])
