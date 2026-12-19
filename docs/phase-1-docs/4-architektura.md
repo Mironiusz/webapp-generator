@@ -1,6 +1,6 @@
 # Architektura
 
-Stan: 15.12.2026
+Stan: 19.12.2026
 
 ## 1 Wstęp
 
@@ -728,6 +728,8 @@ Właścicielem części jest template pack, który deklaruje jej port. Każda cz
 Template pack ma w katalogu template katalog każdej swojej części. Template pack bez katalogu którejś z zadeklarowanych części jest niepoprawny, a tworzenie rejestru template packów kończy się błędem. Template pack może deklarować required_envs tylko dla części, których jest właścicielem.
 
 Sposób uruchomienia testów nie jest częścią manifestu. Każdy template pack musi dostarczać makefile z targetem test, który uruchamia jego testy. Makefile leży w katalogu /frontend albo /backend, bo root katalogu template nie trafia do projektu. Template pack frontendu dostarcza też dwa targety, które działają na uruchomionym projekcie: test-integration z testami integracyjnymi frontend-backend i happy-path z testem happy path.
+
+Targety z testami wołają Docker Compose bez własnej nazwy projektu, czyli bez opcji -p. W weryfikacji generator podaje make nazwę projektu Docker Compose stagingu (8.3) w zmiennej COMPOSE_PROJECT_NAME, a opcja -p wygrałaby z nią i zasoby testów wypadłyby poza cleanup. Użytkownik wywołuje te same targety bez tej zmiennej. Docker Compose bierze wtedy nazwę z katalogu projektu, więc testy trafiają do tego samego projektu Docker Compose, który uruchamia `docker compose up -d --build`.
 
 Zależności również nie są częścią manifestu. Template pack deklaruje je w natywnym pliku zależności swojej technologii, na przykład pyproject.toml albo package.json. Zależności między template packami wynikają z ich typów.
 

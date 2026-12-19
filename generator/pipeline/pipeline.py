@@ -9,6 +9,7 @@ from generator.pipeline.steps.step_4 import Step4
 from generator.pipeline.steps.step_5 import Step5
 from generator.pipeline.steps.step_6 import Step6
 from generator.pipeline.steps.step_7 import Step7
+from generator.pipeline.steps.step_9 import Step9
 from generator.pipeline.steps.step_11 import Step11
 from generator.pipeline.steps.step_12 import Step12
 from generator.pipeline.steps.step_13 import Step13
@@ -154,7 +155,7 @@ class Pipeline:
         """
         Uruchomienie testów frontendu i backendu.
         """
-        logger.info("Running frontend and backend tests")
+        Step9().run_project_tests()
 
     def _step_10_run_happy_path_test(self) -> None:
         """

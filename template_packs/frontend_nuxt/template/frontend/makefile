@@ -1,7 +1,8 @@
 .PHONY: install prepare lint format typecheck deps deadcode security audit test test-integration happy-path check full-check run
 
 COMPOSE ?= docker compose -f ../docker-compose.yml
-TEST_RUN = $(COMPOSE) run --rm --build frontend-test
+COLOR_ARGS = $(if $(MAKE_TERMOUT),,-e NO_COLOR=1)
+TEST_RUN = $(COMPOSE) run --rm --build $(COLOR_ARGS) frontend-test
 
 -include ../.env
 

@@ -273,6 +273,8 @@ Działający projekt uruchamia `docker compose up -d --build`. `make test-integr
 
 Każda komenda buduje etap `test` z `Dockerfile` i uruchamia w nim Vitest. Kontener znika po testach, a obraz zostaje, więc kolejne uruchomienia korzystają z cache. Usługa `frontend-test` ma profil `test`, więc `docker compose up` jej nie uruchamia. Nie dostaje plików `.env` i `.env.local`. Adresy usług i porty dla testów na działającym projekcie ustawia jej `docker-compose.yml`, a czyta je `test/fixtures/runningProject.ts`.
 
+Vitest koloruje wyjście także wtedy, gdy nie trafia ono na terminal. Dlatego przy zapisie do pliku, np. `make test > test.log`, makefile wyłącza kolory zmienną `NO_COLOR`.
+
 Testy stron uruchamiają całą aplikację, razem ze strażnikami, layoutem i klientem API, a podmieniają tylko `fetch`. Osobno, bez całej aplikacji, sprawdzane są `error.vue`, magazyn sesji i `useForm`. Żaden test nie otwiera zbudowanej strony w przeglądarce, więc zmianę na ekranie trzeba obejrzeć samemu. Najważniejsze funkcje z `test/fixtures/`:
 
 | Funkcja                    | Plik                | Co daje                                                                       |

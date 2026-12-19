@@ -126,7 +126,8 @@ Cele makefile i ich znaczenie opisuje `standard_code_quality.md`. W tym packu wy
 - `lint`, `format`, `deps`, `deadcode` i `security` zależą od celu `prepare`, bo czytają pliki z `.nuxt/`. Bez nich Knip zgłasza jako nieużywane wszystko, co Nuxt importuje sam.
 - `nuxt typecheck` wymaga w katalogu części pliku `tsconfig.json`, który odwołuje się do czterech plików z `.nuxt/`: `tsconfig.app.json`, `tsconfig.server.json`, `tsconfig.shared.json` i `tsconfig.node.json`.
 - `test-integration` i `happy-path` nie należą do `full-check`, bo wymagają działającego projektu i zakładają w nim konta.
-- Cele z testami mają w makefile te same zmienne co pack FastAPI: `COMPOSE ?= docker compose -f ../docker-compose.yml` i `TEST_RUN = $(COMPOSE) run --rm --build frontend-test`.
+- Cele z testami mają w makefile te same zmienne co pack FastAPI: `COMPOSE ?= docker compose -f ../docker-compose.yml` i `TEST_RUN`, czyli `$(COMPOSE) run --rm --build` z usługą `frontend-test`. Nazwy projektu Docker Compose nie ustawiają (`4-architektura.md` rozdz. 13.4).
+- `COLOR_ARGS` dodaje do `TEST_RUN` zmienną `NO_COLOR`, gdy `make` nie pisze na terminal. Vitest sam tego nie sprawdza, więc bez niej log generatora miałby kody kolorów.
 - Katalog części ma też deweloperski `docker-compose.yml` (`4-architektura.md` rozdz. 13.2) z usługami `frontend` i `frontend-test`. Dzięki niemu `make test COMPOSE="docker compose"` i `make full-check COMPOSE="docker compose"` działają w packu bez generatora.
 - `test-integration`, `happy-path` i `run` potrzebują backendu i głównego `.env`. Agent sprawdza je na projekcie wygenerowanym poza repozytorium.
 

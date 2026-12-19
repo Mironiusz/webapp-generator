@@ -1,6 +1,6 @@
 # Specyfikacja
 
-Stan: 15.12.2026
+Stan: 19.12.2026
 
 ## 1. Cel dokumentu
 
@@ -472,6 +472,13 @@ Wymagane pliki poza kontenerami:
 - docker-compose.yml
 - Dockerfile frontendowy
 - Dockerfile backendowy
+
+Na hoście potrzebne są:
+
+- Docker z Docker Compose v2
+- make do testów i komend developerskich
+
+Generator też ich wymaga, bo w weryfikacji uruchamia projekt i jego testy.
 
 ## 13. Wymagania testowe
 
