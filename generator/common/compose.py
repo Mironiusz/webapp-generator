@@ -7,9 +7,9 @@ from generator.settings.logger import get_logger
 logger = get_logger(__name__)
 
 
-def run_compose(staging_dir: Path, *args: str) -> None:
+def run_compose(staging_dir: Path, *args: str) -> str:
     """
-    Uruchamia Docker Compose z podanymi argumentami dla projektu w stagingu przez run_command.
+    Uruchamia Docker Compose z podanymi argumentami dla projektu w stagingu przez run_command i zwraca stdout.
     Nazwę projektu podaje zawsze jawnie jako STAGING_COMPOSE_PROJECT_NAME, a plik compose bierze z roota stagingu, żeby nie zależeć od nazwy katalogu ani od katalogu roboczego.
     Komendę i stdout udanego wywołania loguje na poziomie debug, a wyjście nieudanego loguje run_command.
     Błędy zgłasza tak jak run_command.
@@ -18,6 +18,8 @@ def run_compose(staging_dir: Path, *args: str) -> None:
     logger.debug("Running %s", " ".join(command))
     output = run_command(command)
     logger.debug("Docker Compose output: %s", output.strip())
+
+    return output
 
 
 def remove_compose_project(staging_dir: Path) -> None:

@@ -8,6 +8,7 @@ from generator.pipeline.steps.step_3 import Step3
 from generator.pipeline.steps.step_4 import Step4
 from generator.pipeline.steps.step_5 import Step5
 from generator.pipeline.steps.step_6 import Step6
+from generator.pipeline.steps.step_7 import Step7
 from generator.pipeline.steps.step_11 import Step11
 from generator.pipeline.steps.step_12 import Step12
 from generator.pipeline.steps.step_13 import Step13
@@ -141,7 +142,7 @@ class Pipeline:
         """
         Sprawdzenie, czy jednorazowe usługi inicjalizujące zakończyły się kodem 0, a backend osiągnął stan healthy.
         """
-        logger.info("Checking init services exit codes and backend health")
+        Step7().check_services_health()
 
     def _step_8_run_api_contract_tests(self) -> None:
         """
