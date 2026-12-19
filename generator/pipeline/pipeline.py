@@ -10,6 +10,7 @@ from generator.pipeline.steps.step_5 import Step5
 from generator.pipeline.steps.step_6 import Step6
 from generator.pipeline.steps.step_7 import Step7
 from generator.pipeline.steps.step_9 import Step9
+from generator.pipeline.steps.step_10 import Step10
 from generator.pipeline.steps.step_11 import Step11
 from generator.pipeline.steps.step_12 import Step12
 from generator.pipeline.steps.step_13 import Step13
@@ -161,7 +162,7 @@ class Pipeline:
         """
         Uruchomienie testów integracyjnych frontend-backend i testu happy path.
         """
-        logger.info("Running integration and happy path tests")
+        Step10().run_integration_and_happy_path_tests()
 
     def _step_11_stop_project(self) -> None:
         """

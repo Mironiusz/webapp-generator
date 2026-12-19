@@ -177,7 +177,7 @@ Te pliki pozwolą mi łatwiej układać sobie pracę krok po kroku i dzielić j�
 - [x] Pipeline krok 6
 - [x] Pipeline krok 7
 - [x] Pipeline krok 9
-- [ ] Pipeline krok 10
+- [x] Pipeline krok 10
 - [ ] Pipeline krok 8
 
 #### CLI
