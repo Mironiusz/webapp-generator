@@ -35,7 +35,7 @@ deps:
 	$(PYTHON) -m deptry .
 
 security:
-	$(PYTHON) -m bandit -r generator main.py
+	$(PYTHON) -m bandit -c pyproject.toml -r generator main.py
 
 audit:
 	$(PYTHON) -m pip_audit

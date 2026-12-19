@@ -23,7 +23,7 @@ class ComposeDumper(yaml.SafeDumper):
     """Zapisuje docker-compose.yml z rozwiniętymi wartościami kotwic zamiast aliasów, bo klucze x- z kotwicami nie trafiają do pliku."""
 
     @override
-    def ignore_aliases(self, data: Any) -> bool:
+    def ignore_aliases(self, _data: Any) -> bool:
         """Każe zapisywać współdzielone wartości w pełnej postaci w każdym miejscu użycia."""
         return True
 

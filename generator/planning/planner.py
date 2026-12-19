@@ -21,9 +21,6 @@ GIT_LIST_DELETED_FILES_ARGS = ("ls-files", "-z", "--deleted")
 EXCLUDED_FULL_FILES = {Path(COMPOSE_FILE_NAME)}
 
 
-PACK_DIR_DEPTH = 2
-
-
 class Planner:
     """
     Tutaj powstaje plan generacji.

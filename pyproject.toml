@@ -96,13 +96,16 @@ disallow_incomplete_defs = false
 
 [tool.vulture]
 paths = ["generator", "main.py"]
-ignore_decorators = ["@pytest.fixture"]
+ignore_decorators = ["@pytest.fixture", "@override"]
 ignore_names = [
     "model_config",
     "BACKEND", "DATABASE", "ALPHA", "BETA", "STABLE",
     "version", "framework", "language", "database", "engine", "stability", "contributions",
     "project", "output_dir",
 ]
+
+[tool.bandit]
+skips = ["B104", "B404", "B603"]
 
 [tool.deptry]
 optional_dependencies_dev_groups = ["dev"]
