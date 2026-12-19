@@ -1,6 +1,6 @@
 # Standard implementacji packa Nuxta
 
-Stan dokumentu: 2026-12-15
+Stan dokumentu: 2026-12-19
 
 ## 1. Po co ten dokument
 
@@ -55,10 +55,10 @@ Aplikacja:
 | Paczka              | Wersja | Rola                               |
 | ------------------- | ------ | ---------------------------------- |
 | `nuxt`              | 4.7.1  | framework                          |
-| `vue`               | 3.5.47 | komponenty                         |
-| `vue-router`        | 5.7.1  | routing Nuxta                      |
-| `pinia`             | 4.1.0  | wspólny stan                       |
-| `@pinia/nuxt`       | 1.0.3  | podpięcie Pinii do Nuxta           |
+| `vue`               | 3.5.48 | komponenty                         |
+| `vue-router`        | 5.7.6  | routing Nuxta                      |
+| `pinia`             | 4.1.1  | wspólny stan                       |
+| `@pinia/nuxt`       | 1.0.4  | podpięcie Pinii do Nuxta           |
 | `zod`               | 4.6.7  | schematy formularzy i konfiguracji |
 | `ofetch`            | 1.5.1  | żądania HTTP                       |
 | `tailwindcss`       | 4.3.5  | style                              |
@@ -69,14 +69,14 @@ Narzędzia deweloperskie:
 | Paczka                        | Wersja  | Rola                                |
 | ----------------------------- | ------- | ----------------------------------- |
 | `typescript`                  | 6.0.3   | język                               |
-| `vue-tsc`                     | 3.4.1   | typy w plikach `.vue`               |
+| `vue-tsc`                     | 3.4.3   | typy w plikach `.vue`               |
 | `eslint`                      | 10.17.0 | linter                              |
 | `@nuxt/eslint`                | 1.17.0  | konfiguracja lintera dla Nuxta      |
 | `eslint-config-prettier`      | 10.2.0  | wyłącza reguły kolidujące           |
 | `eslint-plugin-security`      | 4.2.1   | skan bezpieczeństwa                 |
 | `prettier`                    | 3.10.3  | formatowanie                        |
 | `prettier-plugin-tailwindcss` | 0.8.1   | kolejność klas Tailwinda            |
-| `knip`                        | 6.56.0  | zależności i martwy kod             |
+| `knip`                        | 6.56.2  | zależności i martwy kod             |
 | `vitest`                      | 5.1.2   | testy                               |
 | `@nuxt/test-utils`            | 4.5.0   | środowisko Nuxta w testach          |
 | `happy-dom`                   | 21.0.4  | DOM w testach                       |
@@ -123,11 +123,12 @@ Cele makefile i ich znaczenie opisuje `standard_code_quality.md`. W tym packu wy
 | `happy-path`       | usługa `frontend-test`, `npx vitest run --project happy-path`       |
 | `run`              | `npx nuxt dev --dotenv .env.local --port $(FRONTEND_PORT)`          |
 
-- `lint`, `deps`, `deadcode` i `security` zależą od celu `prepare`, bo czytają pliki z `.nuxt/`. Bez nich Knip zgłasza jako nieużywane wszystko, co Nuxt importuje sam.
+- `lint`, `format`, `deps`, `deadcode` i `security` zależą od celu `prepare`, bo czytają pliki z `.nuxt/`. Bez nich Knip zgłasza jako nieużywane wszystko, co Nuxt importuje sam.
+- `nuxt typecheck` wymaga w katalogu części pliku `tsconfig.json`, który odwołuje się do czterech plików z `.nuxt/`: `tsconfig.app.json`, `tsconfig.server.json`, `tsconfig.shared.json` i `tsconfig.node.json`.
 - `test-integration` i `happy-path` nie należą do `full-check`, bo wymagają działającego projektu i zakładają w nim konta.
 - Cele z testami mają w makefile te same zmienne co pack FastAPI: `COMPOSE ?= docker compose -f ../docker-compose.yml` i `TEST_RUN = $(COMPOSE) run --rm --build frontend-test`.
 - Katalog części ma też deweloperski `docker-compose.yml` (`4-architektura.md` rozdz. 13.2) z usługami `frontend` i `frontend-test`. Dzięki niemu `make test COMPOSE="docker compose"` i `make full-check COMPOSE="docker compose"` działają w packu bez generatora.
-- `test-integration`, `happy-path` i `run` potrzebują backendu i głównego `.env`. Agent sprawdza je na projekcie wygenerowanym do katalogu tymczasowego.
+- `test-integration`, `happy-path` i `run` potrzebują backendu i głównego `.env`. Agent sprawdza je na projekcie wygenerowanym poza repozytorium.
 
 ### Linter
 
@@ -135,13 +136,18 @@ Cele makefile i ich znaczenie opisuje `standard_code_quality.md`. W tym packu wy
 
 - Wtyczka z regułą docstringów ładuje się dopiero z opcją `eslint: { config: { tooling: true } }` w `nuxt.config.ts`.
 - Przy `noInlineConfig` komentarz `eslint-disable` daje tylko ostrzeżenie. Błędem robi go dopiero `--max-warnings 0`.
+- Reguła docstringów ma `enableFixer: false`. Bez tego `make format` wstawia pusty docstring i lint jest zielony, choć opisu nadal nie ma.
 
 ### Skan bezpieczeństwa
 
 Osobny plik `eslint.security.config.mjs` zostawia z konfiguracji Nuxta same parsery i listę pomijanych plików, a z reguł ma tylko `eslint-plugin-security` i zakaz `v-html`:
 
 ```js
-export default withNuxt().onResolved((configs) => [...configs.map(withoutRules), security.configs.recommended, { linterOptions: { noInlineConfig: true }, rules: { "vue/no-v-html": "error" } }]);
+export default withNuxt().onResolved((configs) => [
+  ...configs.map(withoutRules),
+  security.configs.recommended,
+  { name: "frontend/security", linterOptions: { noInlineConfig: true }, rules: { "vue/no-v-html": "error" } },
+]);
 ```
 
 Funkcja `withoutRules` usuwa z każdej konfiguracji klucz `rules`. Pusty obiekt w jego miejscu psuje listę pomijanych plików, a kasowanie reguł po dołożeniu własnych daje skan, który zawsze jest zielony.
@@ -152,10 +158,14 @@ Fałszywy alarm trafia do tego pliku jako osobny obiekt konfiguracji, z powodem 
 { name: "fałszywy alarm: <powód>", files: ["<plik>"], rules: { "security/<reguła>": "off" } }
 ```
 
+Skan zgłasza każdy odczyt `obiekt[zmienna]`. Wybór po kluczu z danych robi więc `Map` albo `switch`, także w testach, i wyjątki nie są potrzebne.
+
 ### Formatowanie i Knip
 
 - `.prettierrc` ustawia LF, 200 znaków, wtyczkę `prettier-plugin-tailwindcss` i ścieżkę do pliku CSS w `tailwindStylesheet`. Reszta to domyślny styl Prettiera.
 - `knip.json` wskazuje obie konfiguracje ESLint i pomija `vue-tsc`, bo uruchamia go `nuxt typecheck`, a żaden plik go nie importuje.
+- Wzorzec `!test/**!` w `knip.json` wyłącza testy tylko ze skanu martwego kodu. Bez niego `deadcode` zgłasza wspólne pliki testów jako nieużywane, a `deps` czyta je nadal.
+- `.nuxtrc` zapisuje sam Nuxt, gdy coś pierwszy raz wczyta `vitest.config.ts`. Jest częścią packa, bo inaczej pojawiałby się w projekcie po pierwszych testach.
 - `.gitignore` części ma `node_modules/`, `.nuxt/`, `.output/`, `.env` i `.env.local`.
 - `.gitattributes` części wymusza LF, tak samo jak w packu FastAPI.
 
@@ -168,6 +178,7 @@ frontend/
     error.vue
     assets/css/main.css
     components/
+    composables/
     layouts/
     middleware/
     pages/
@@ -189,21 +200,27 @@ To domyślny podział Nuxta 4 z katalogami dołożonymi w sekcji 3. Katalog pows
 
 Każda decyzja zapada w jednym pliku, a pozostałe go wołają:
 
-| Decyzja                             | Plik                                               |
-| ----------------------------------- | -------------------------------------------------- |
-| żądania do API                      | `app/utils/apiClient.ts`, `app/plugins/api.ts`     |
-| błąd API na komunikat               | `app/utils/apiErrorMessage.ts`                     |
-| kto jest zalogowany                 | `app/stores/session.ts`                            |
-| wejście na stronę                   | `app/middleware/authenticated.ts`, `guest.ts`      |
-| adres powrotu po zalogowaniu        | `app/utils/redirectPath.ts`                        |
-| pobranie użytkownika, ponowna próba | `app/layouts/default.vue`                          |
-| wygląd stron bez logowania          | `app/layouts/public.vue`                           |
-| reguły pól                          | `app/schemas/auth.ts`                              |
-| kształty z API                      | `app/types/user.ts`                                |
-| strony                              | `app/pages/index.vue`, `login.vue`, `register.vue` |
-| 404 i nieprzewidziany błąd          | `app/error.vue`                                    |
-| odczyt środowiska                   | `nuxt.config.ts`                                   |
-| podstawione odpowiedzi z kontraktu  | `test/fixtures/apiResponses.ts`                    |
+| Decyzja                                          | Plik                                                     |
+| ------------------------------------------------ | -------------------------------------------------------- |
+| żądania do API                                   | `app/utils/apiClient.ts`, `app/plugins/api.ts`           |
+| błąd API na komunikat                            | `app/utils/apiErrorMessage.ts`                           |
+| kto jest zalogowany                              | `app/stores/session.ts`                                  |
+| wejście na stronę                                | `app/middleware/authenticated.ts`, `guest.ts`            |
+| adres powrotu po zalogowaniu                     | `app/utils/redirectPath.ts`                              |
+| pobranie użytkownika, ponowna próba, wylogowanie | `app/layouts/default.vue`                                |
+| wygląd stron bez logowania                       | `app/layouts/public.vue`                                 |
+| przebieg formularza                              | `app/composables/useForm.ts`                             |
+| wygląd pola                                      | `app/components/FormField.vue`, `PasswordField.vue`      |
+| reguły pól                                       | `app/schemas/auth.ts`                                    |
+| kształty z API                                   | `app/types/user.ts`                                      |
+| strony                                           | `app/pages/index.vue`, `login.vue`, `register.vue`       |
+| tytuł karty przeglądarki                         | szablon w `nuxt.config.ts`, tytuł strony przez `useHead` |
+| 404 i nieprzewidziany błąd                       | `app/error.vue`                                          |
+| odczyt środowiska                                | `nuxt.config.ts`                                         |
+| podstawione odpowiedzi z kontraktu               | `test/fixtures/apiResponses.ts`                          |
+| start aplikacji w testach stron                  | `test/fixtures/renderApp.ts`                             |
+| klient HTTP w testach                            | `test/fixtures/apiClient.ts`                             |
+| adresy działającego projektu i dane nowego konta | `test/fixtures/runningProject.ts`                        |
 
 - Wspólny stan trzyma Pinia. Magazyny mają styl setup, taki sam jak komponenty.
 - Pliki w `app/utils/` i `app/schemas/` importują wszystko jawnie, bo działają też w testach poza Nuxtem. Reszta kodu w `app/` korzysta z automatycznych importów.
@@ -225,7 +242,7 @@ export default defineNuxtConfig({
 });
 ```
 
-Aplikacja działa tylko w przeglądarce (SPA). Mimo to projekt serwuje serwer Node z `nuxt build`, a nie pliki statyczne. Serwer wstawia adres API do strony przy starcie, więc po zmianie portu wystarczy restart bez budowania.
+Aplikacja działa tylko w przeglądarce (SPA). Mimo to projekt serwuje serwer Node z `nuxt build`, a nie pliki statyczne. Serwer wstawia adres API do strony przy starcie, więc po zmianie portu obrazu nie trzeba budować. Kontener musi jednak powstać od nowa, przez `docker compose up -d`, bo `docker compose restart` zostawia w nim poprzednie wartości z `env_file`.
 
 | Sytuacja                               | Co się dzieje                                                         |
 | -------------------------------------- | --------------------------------------------------------------------- |
@@ -234,6 +251,8 @@ Aplikacja działa tylko w przeglądarce (SPA). Mimo to projekt serwuje serwer No
 | `make run` z plikiem, ale bez zmiennej | Nuxt wstaje i ostrzega, a każda strona odpowiada 500 z nazwą zmiennej |
 | zmienna jest pusta                     | serwer wstaje, a żądania do API trafiają do samego frontendu          |
 | `nuxt build` bez zmiennej              | build się udaje i zostawia ostrzeżenie                                |
+
+Przy pustej zmiennej frontend odpowiada na żądania do API statusem 200 i stroną HTML, więc aplikacja bierze je za udane: rejestracja pokazuje, że konto powstało, a logowanie wraca na formularz bez komunikatu. Generator zawsze wpisuje adres, więc pusta wartość oznacza ręczną zmianę w `.env.local`.
 
 ### `make run`
 
@@ -247,7 +266,7 @@ run: .env.local ../.env
 - Port pochodzi z głównego `.env` projektu, bo backend wpuszcza przez CORS tylko ten adres. Brak któregoś z plików zatrzymuje `run`, a pozostałe cele działają bez nich.
 - Przed `make run` trzeba zatrzymać kontener frontendu: `docker compose stop frontend`. Na zajętym porcie Nuxt przechodzi na inny, którego CORS nie wpuszcza, albo wstaje obok kontenera i pod `localhost` nie wiadomo, kto odpowie.
 
-Zbudowany serwer ma `NODE_ENV=production`. Telemetrię wyłącza `NUXT_TELEMETRY_DISABLED=1`, ustawione w obrazie, także w etapie z testami.
+Zbudowany serwer ma `NODE_ENV=production`. Telemetrię wyłącza `NUXT_TELEMETRY_DISABLED=1` w etapie `dependencies`, z którego korzystają testy i budowanie. Zbudowany serwer nie ma kodu telemetrii, więc etap `runtime` tej zmiennej nie ustawia.
 
 ## 9. Klient HTTP
 
@@ -261,19 +280,22 @@ Każde nieudane żądanie kończy się wyjątkiem `ApiError` z polem `kind`:
 | `server`      | każda inna odpowiedź z błędem                | `status`            |
 | `no-response` | wyłączony backend, zerwane połączenie, limit | nic                 |
 
-- Żądanie ma limit 10 sekund. `ofetch` domyślnie nie ma limitu i ponawia odczyty, dlatego klient ustawia `timeout` i `retry: 0`. Ponawia tylko użytkownik, przyciskiem.
+- Żądanie ma limit 10 sekund, razem z czytaniem body. Ustawia go `AbortSignal.timeout`, bo opcja `timeout` z `ofetch` działa tylko do nadejścia nagłówków, a potem strona mogłaby czekać bez końca.
+- `ofetch` domyślnie ponawia odczyty, dlatego klient ustawia `retry: 0`. Ponawia tylko użytkownik, przyciskiem.
+- Odpowiedź bez nagłówka CORS przeglądarka ukrywa przed aplikacją, więc klient zgłasza `no-response`, a nie `server`. Dotyczy to też błędu 500, jeśli backend wysyła go bez tego nagłówka.
+- Połączenie zerwane w trakcie czytania body kończy się w `ofetch` błędem innym niż `FetchError`. Klient zamienia na `no-response` każdy błąd bez odpowiedzi, więc strona dostaje zawsze `ApiError`.
 - Klient sam dokłada nagłówek `Authorization`, gdy jest token. Strony go nie ustawiają.
-- Strona podaje klientowi ścieżkę z kontraktu, nigdy pełny adres. Przy pełnym adresie `ofetch` pomija `baseURL` i token trafia na obcy serwer.
+- Strona podaje klientowi ścieżkę z kontraktu, nigdy pełny adres. Przy pełnym adresie `ofetch` pomija `baseURL` i token trafia na obcy serwer. Pilnuje tego typ parametru, który wymaga ukośnika na początku.
 - Status 401 ma dwa znaczenia, a rozróżnia je klient po tym, czy żądanie miało nagłówek `Authorization`. Z nagłówkiem to wygasła sesja, a bez niego złe dane logowania. Klient nie ma listy chronionych ścieżek.
 - Żądanie z nagłówkiem kończy sesję także przy `detail` równym `Inactive user`. Inna odpowiedź 403 jest zwykłym błędem dla strony.
 - `ApiError` trzyma pierwotny błąd w polu `source`, a nie w `cause`. `useAsyncData` opakowuje błąd i zachowuje tylko jego `cause`, więc z wypełnionym `cause` rodzaj błędu ginie. `getApiErrorMessage` wyjmuje `ApiError` z opakowania.
 
-Dane do wyświetlenia strona pobiera przez `useAsyncData("<klucz>", () => $api<Typ>("<ścieżka>"), { lazy: true })` i pokazuje trzy stany: ładowanie, błąd z przyciskiem `Spróbuj ponownie` i dane. Cały przykład jest w sekcji 17.
+Dane do wyświetlenia strona pobiera przez `useAsyncData("<klucz>", () => $api<Typ>("<ścieżka>"), { lazy: true })` i pokazuje trzy stany: ładowanie, błąd z przyciskiem `Spróbuj ponownie` i dane. Cały przykład jest w README części, w sekcji Rozszerzanie.
 
 - Błąd widać tylko wtedy, gdy `pending` jest fałszem. `useAsyncData` trzyma poprzedni błąd do końca nowego żądania, więc bez tego warunku kliknięcie ponownej próby nawet przez 10 sekund niczego nie zmienia na ekranie.
 - Strona nie ustawia własnego `getCachedData`. Domyślnie Nuxt usuwa dane razem ze stroną, a z własnym cache następna osoba w tej samej karcie zobaczy dane poprzedniej.
 
-Formularz woła `$api` wprost, w obsłudze wysłania.
+Formularz woła `$api` w funkcji, którą przekazuje do `useForm` (sekcja 12).
 
 ## 10. Sesja
 
@@ -290,11 +312,12 @@ Token leży w `sessionStorage` pod kluczem `access_token`. Przeżywa odświeżen
 | wylogowanie                                         | logowanie bez komunikatu                                 | znika   |
 
 - Po wygaśnięciu sesji, po 403 i po wejściu bez tokena użytkownik wraca po zalogowaniu na stronę, z której wypadł.
-- Sesję odrzuconą przez backend kończy jedno miejsce, wtyczka `app/plugins/api.ts`: woła `session.end(reason)` i otwiera logowanie. Gdy tokena już nie ma, nic nie robi. Bez tego drugie 401, które przyszło po przekierowaniu, ustawia jako adres powrotu samo logowanie.
+- Sesję odrzuconą przez backend kończy jedno miejsce, wtyczka `app/plugins/api.ts`: woła `session.end(reason)` i otwiera logowanie. Klient zgłasza odrzucenie tylko wtedy, gdy token z żądania jest nadal bieżący. Bez tego drugie 401, które przyszło po przekierowaniu, ustawia jako adres powrotu samo logowanie, a spóźnione 401 sprzed wylogowania kończy sesję osoby, która zalogowała się po nim w tej samej karcie.
 - `session.end()` czyści token i dane użytkownika razem. Inaczej następna osoba w tej samej karcie widzi przez chwilę dane poprzedniej.
 - Po rejestracji aplikacja nie loguje użytkownika sama.
-- Wylogowanie to przycisk na `/`. Woła `session.end()` bez powodu i otwiera `/login`. Nie wysyła żądania, bo kontrakt nie ma takiego endpointu.
-- Komunikat z magazynu stoi na `/login` do wysłania formularza. Potem jego miejsce zajmuje wynik logowania. `session.start()` czyści w magazynie komunikat i email.
+- Wylogowanie to przycisk Wyloguj się w pasku layoutu `default`, widoczny na każdej chronionej stronie, także w trakcie ładowania i po błędzie. Woła `session.end()` bez powodu i otwiera `/login`. Nie wysyła żądania, bo kontrakt nie ma takiego endpointu.
+- Pobranego użytkownika zapisuje do magazynu `watch` w layoucie `default`, a nie funkcja, która go pobiera. Odpowiedź, która przyszła po wylogowaniu, trafia wtedy do layoutu, którego już nie ma, i nie zostawia w magazynie danych poprzedniej osoby. Layout działa jednak jeszcze przez chwilę, dopóki nie otworzy się `/login`, dlatego `session.setUser()` bez tokena niczego nie zapisuje.
+- Komunikat z magazynu stoi na `/login` do wysłania formularza. Wysłanie usuwa go z magazynu przez `session.clearNotice()`, więc nie wraca po przejściu na inną stronę, a jego miejsce zajmuje wynik logowania. `session.start()` czyści w magazynie komunikat i email.
 - Awaria backendu nikogo nie wylogowuje.
 
 Ryzyko, które przyjmuję: cudzy skrypt uruchomiony na stronie odczyta token i użyje go gdzie indziej, dopóki token nie wygaśnie. W packu FastAPI to najwyżej 60 minut od logowania. Ogranicza je zakaz `v-html`. Ciasteczko na `localhost` nie byłoby lepsze, bo widzą je aplikacje na wszystkich portach tego hosta.
@@ -308,18 +331,37 @@ Ryzyko, które przyjmuję: cudzy skrypt uruchomiony na stronie odczyta token i u
 | `/register` | `app/pages/register.vue` | `public`  | `guest`         |
 | każdy inny  | `app/error.vue`          | brak      | brak            |
 
-- `/` pokazuje email, nazwę użytkownika, jeśli ją podał, i przycisk wylogowania.
+- `/` pokazuje email i nazwę użytkownika, jeśli ją podał.
+- Linki między logowaniem a rejestracją nie przenoszą adresu powrotu. Kto przeszedł przez rejestrację, po zalogowaniu ląduje na `/`.
 - Ochronę deklaruje strona, jedną linią: `definePageMeta({ middleware: "authenticated" })`. Strażnicy leżą na pierwszym poziomie `app/middleware/`, bo głębiej Nuxt ich nie szuka.
 - `authenticated` sprawdza tylko, czy jest token. Bez niego otwiera `/login?redirect=<adres strony>`.
 - `guest` przenosi zalogowanego z `/login` i `/register` na `/`.
-- `app/layouts/default.vue` pobiera użytkownika z `/api/v1/auth/me`. Do odpowiedzi pokazuje ładowanie, przy błędzie komunikat i przycisk ponownej próby, a stronę dopiero po sukcesie. Strona w tym layoucie ma więc zawsze dane użytkownika w magazynie sesji.
+- `app/layouts/default.vue` pobiera użytkownika z `/api/v1/auth/me`. Do odpowiedzi pokazuje ładowanie, przy błędzie komunikat i przycisk ponownej próby, a stronę dopiero po sukcesie. Strona w tym layoucie ma więc zawsze dane użytkownika w magazynie sesji. W trybie dev Nuxt może przez to wypisać w konsoli `NUXT_E4011`, bo `NuxtPage` pojawia się dopiero po ładowaniu. Zbudowana aplikacja tego sprawdzenia nie ma.
 - O dostępie do danych decyduje backend. Strażnik jest tylko wygodą.
 
-Adres powrotu przechodzi przez `getRedirectPath` z `app/utils/redirectPath.ts`. Funkcja przepuszcza ścieżkę w obrębie aplikacji, a każdą inną wartość zamienia na `/`. Sprawdzenie samego ukośnika na początku nie wystarcza, bo `//example.com` i `/\example.com` prowadzą na obcą stronę. Adres trzeba rozwinąć przez `URL` względem umownego adresu bazowego i porównać `origin`. Adres bazowy jest stałą, a nie wartością z `window`, bo funkcja działa też w testach w środowisku `node`.
+Adres powrotu przechodzi przez `getRedirectPath` z `app/utils/redirectPath.ts`. Funkcja przepuszcza ścieżkę w obrębie aplikacji, a każdą inną wartość zamienia na `/`. Sprawdzenie samego ukośnika na początku nie wystarcza, bo `//example.com` i `/\example.com` prowadzą na obcą stronę. Adres trzeba rozwinąć przez `URL` względem umownego adresu bazowego i porównać `origin`. Trzeba też odrzucić ścieżkę, która po rozwinięciu zaczyna się od `//`, bo `/.//example.com` skraca się do adresu obcej strony. Adres bazowy jest stałą, a nie wartością z `window`, bo funkcja działa też w testach w środowisku `node`.
 
 Email i komunikat dla `/login` przechodzą przez magazyn sesji, a nie przez adres strony. Adres zostaje w historii przeglądarki i w logach serwerów HTTP, a danych użytkownika nie może tam być (`standard_logging.md`).
 
-Nieznany adres ma status HTTP 200, bo serwer oddaje tę samą stronę dla każdej ścieżki, a 404 pokazuje dopiero przeglądarka. Test nie może więc sprawdzać strony 404 po statusie. `error.vue` pokazuje też nieprzewidziany błąd, z tekstem z sekcji 13 i bez treści wyjątku.
+Nieznany adres ma status HTTP 200, bo serwer oddaje tę samą stronę dla każdej ścieżki, a 404 pokazuje dopiero przeglądarka. Test nie może więc sprawdzać strony 404 po statusie.
+
+`error.vue` nie jest stroną: dostaje prop `error` i nie ma `definePageMeta` ani layoutu.
+
+- Status czyta z pola `status`, bo `statusCode` jest w Nuxcie 4.7 przestarzałe.
+- Przy 404 pokazuje Nie ma takiej strony. i link Wróć na stronę główną. `NuxtLink` sam czyści błąd i otwiera `/`, bez `clearError`.
+- Każdy inny błąd dostaje tekst z sekcji 13, bez treści wyjątku i bez linku, bo tekst każe odświeżyć stronę.
+
+Karta przeglądarki ma tytuł strony i nazwę aplikacji. Szablon `%s %separator %siteName` z `templateParams` stoi w `app.head` w `nuxt.config.ts`, a strona podaje sam tytuł przez `useHead({ title })`. Bez tytułu strony karta ma samą nazwę Aplikacja, także w HTML z serwera i przy nieprzewidzianym błędzie. Zwykły szablon `%s - Aplikacja` dałby w tych miejscach `- Aplikacja`.
+
+| Ekran       | Tytuł                | Teksty                                                                                                          |
+| ----------- | -------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `/login`    | Logowanie            | Logowanie; Email; Hasło; Pokaż; Zaloguj się; Nie masz konta? Zarejestruj się                                    |
+| `/register` | Rejestracja          | Rejestracja; Email; Nazwa użytkownika (opcjonalnie); Hasło; Pokaż; Zarejestruj się; Masz już konto? Zaloguj się |
+| pasek       | brak                 | Aplikacja; Wyloguj się                                                                                          |
+| `/`         | Twoje konto          | Twoje konto; Email: adres; Nazwa użytkownika: nazwa, tylko jeśli użytkownik ją podał                            |
+| 404         | Nie ma takiej strony | Nie ma takiej strony.; Wróć na stronę główną                                                                    |
+
+Przy odsłoniętym haśle przycisk ma tekst Ukryj. Logowanie i rejestracja to wąska karta na środku jasnoszarego tła, w layoucie `public`. Kolory są domyślne z Tailwinda.
 
 Interfejs jest po polsku, a teksty stoją w kodzie, bez biblioteki do tłumaczeń.
 
@@ -327,12 +369,23 @@ Interfejs jest po polsku, a teksty stoją w kodzie, bez biblioteki do tłumacze�
 
 - Każdy formularz ma jeden schemat Zoda w `app/schemas/`, a typ danych wynika ze schematu.
 - Reguły są z `2-specyfikacja.md` rozdz. 10.1. Logowanie sprawdza email i hasło tak samo jak rejestracja, bo backend odpowiada 400 także przy logowaniu.
-- Email sprawdza domyślny `z.email()`.
+- Email sprawdza domyślny `z.email()`. Schemat emaila to `z.string()` z `min` i `max`, a po nim `pipe(z.email())`, bo `pipe` nie sprawdza formatu, gdy wcześniejsza reguła już odrzuciła wartość.
 - Pole pokazuje jeden błąd, pierwszy z kolejności: puste, zła długość, zły format.
 - Sprawdzenie następuje po wysłaniu. Błędy stoją przy polach, a żądanie nie wychodzi. Poprawienie pola usuwa jego błąd.
 - Formularz ma atrybut `novalidate`, żeby przeglądarka nie pokazywała własnych komunikatów przed naszymi.
-- Puste `username` nie trafia do żądania, bo backend odrzuca pusty tekst. Robi to schemat.
+- Puste `username` nie trafia do żądania, bo backend odrzuca pusty tekst. Schemat zamienia je na `undefined`, a takiego pola nie ma w JSON.
 - Przycisk jest zablokowany, dopóki trwa żądanie. Po błędzie formularz zachowuje wpisane wartości i można go wysłać ponownie.
+
+Przebieg formularza trzyma `useForm(schema, send)` z `app/composables/useForm.ts`. Zwraca `fieldErrors`, `formError`, `isSubmitting`, `submit(values)` i `clearFieldError(field)`. Strona podaje schemat, pola i funkcję `send`, która dostaje poprawne dane i robi to, co po sukcesie.
+
+- Błędy pól leżą w `Map`, po pierwszym błędzie każdego pola.
+- `useForm` pomija wysłanie, gdy poprzednie jeszcze trwa. Sama blokada przycisku nie chroni przed drugim Enterem, zanim Vue odświeży stronę.
+- Błąd z `send` zamienia na komunikat przez `getApiErrorMessage`. Błąd inny niż `ApiError` rzuca potem dalej, bo to błąd w kodzie i ma trafić do konsoli (`standard_logging.md`, Frontend). Użytkownik widzi wtedy tekst o nieprzewidzianym błędzie.
+- Na czas kolejnej próby poprzedni komunikat znika. Komunikat z magazynu sesji znika na `/login` przy pierwszym wysłaniu.
+
+Wygląd pola daje `app/components/FormField.vue`: etykieta, pole, błąd i miejsce na przycisk obok pola. Błąd jest połączony z polem przez `aria-describedby`, a pole z błędem ma `aria-invalid`. `PasswordField.vue` to `FormField` z przyciskiem Pokaż, który przełącza typ pola na tekst i z powrotem.
+
+Pola mają `autocomplete`: `email`, `username`, `current-password` na logowaniu i `new-password` na rejestracji.
 
 Reguła ze specyfikacji jest w obu częściach ta sama, ale poprawny adres email każda biblioteka rozumie trochę inaczej. Rozjazdy znane z porównania z packiem FastAPI dotyczą tylko emaila:
 
@@ -368,9 +421,11 @@ Długości są zgodne po obu stronach każdej granicy, także dla hasła z emoji
 
 - Komunikat o błędzie API zwraca `getApiErrorMessage` z `app/utils/apiErrorMessage.ts`. Strona nie sprawdza statusu sama. Nowy kod błędu dostaje tekst w tym pliku.
 - Funkcja wybiera tekst po `detail`, bo kontrakt ma w nim stałe wartości. Statusy w tabeli mówią tylko, z jaką odpowiedzią dana wartość przychodzi. Nieznane `detail` dostaje tekst o błędzie serwera.
+- `Not authenticated` nie ma własnego tekstu. Na żądanie z bieżącym tokenem kończy sesję, a komunikat pokazuje logowanie. Odpowiedź, która przyszła po zmianie sesji, dostaje tekst o błędzie serwera, ale strony, która ją wysłała, już wtedy nie ma.
+- Błąd spoza klienta API dostaje tekst o nieprzewidzianym błędzie, ten sam co w `error.vue`. Stała z tym tekstem stoi w `apiErrorMessage.ts`.
 - Błędy pól stoją w schematach, a powody zakończenia sesji w magazynie sesji.
 - Ten sam tekst stoi w kodzie raz. Komunikat o nieaktywnym koncie jest stałą w `apiErrorMessage.ts`, z której korzysta też magazyn sesji.
-- Komunikat ma `role="alert"`, żeby odczytał go czytnik ekranu i znalazł test.
+- Komunikat nad formularzem i na stronie ma `role="alert"`, żeby odczytał go czytnik ekranu i znalazł test. Błąd pola tej roli nie ma, bo czytnik odczytuje go razem z polem, przez `aria-describedby`.
 
 ## 14. Wygląd
 
@@ -391,6 +446,7 @@ Czego nie wykryją:
 
 - `make test` nie zauważy, że backend zmienił kontrakt albo że CORS jest zepsuty.
 - `make test-integration` nie otwiera stron i nie sprawdza CORS, bo Node go nie stosuje.
+- `make happy-path` sprawdza CORS dla odpowiedzi 401 i zapytań wstępnych, ale nie dla błędu 500, bo kontrakt nie ma sposobu, żeby go wywołać.
 - Żaden test nie wykryje, że zbudowana strona nie uruchamia się w przeglądarce. Pack nie ma testów w przeglądarce, więc sprawdza to review, oglądając ekrany (`standard_review.md`).
 
 Wszystkie trzy cele działają bez argumentów i pytań, bo są też dla weryfikacji w generatorze. Kończą się błędem, gdy test nie przejdzie i gdy nie ma żadnego testu.
@@ -416,16 +472,20 @@ Typy we wszystkich katalogach testów sprawdza `nuxt typecheck`, gdy `nuxt.confi
 ### Testy stron
 
 - Używają Testing Library i szukają elementów po etykiecie, roli i tekście.
-- Test podmienia `fetch` przez `vi.stubGlobal` i przywraca go po sobie. Dzięki temu sprawdza też klienta HTTP. Biblioteki do atrap nie ma.
+- Uruchamiają całą aplikację przez `renderApp(adres)` z `test/fixtures/renderApp.ts`, więc przechodzą przez strażników, layout i wtyczkę. `error.vue` test renderuje osobno, bo nie należy do `app.vue`.
+- Test podmienia `fetch` przez `vi.stubGlobal` i przywraca go po sobie. Dzięki temu sprawdza też klienta HTTP. Biblioteki do atrap nie ma. Podmianę robią `stubApi`, `stubApiByPath` i `stubMeResponses`, odpowiedź wysyłaną w chwili wybranej przez test daje `createPendingResponse`, a stan aplikacji między testami czyści `resetApp`.
+- Kliknięcie w `NuxtLink` w teście nie zmienia strony. Zaślepka `RouterLink` z `@nuxt/test-utils` woła `preventDefault`, zanim zdarzenie dostanie vue-router, a ten pomija anulowane kliknięcie. Test sprawdza więc adres linku i przechodzi pod niego przez router, funkcją `followLink`. Kliknięcie sprawdza przejście w przeglądarce.
 - Odpowiedzi z kontraktu budują funkcje z `test/fixtures/apiResponses.ts`, z `detail` dokładnie ze specyfikacji. Odpowiedź endpointu, którego kontrakt nie ma, stoi w teście, który jej używa, i powstaje przez `createJsonResponse` z tego samego pliku.
 
 ### Testy na działającym projekcie
 
-Testy integracyjne i happy path działają w kontenerze, a tam `localhost` to sam kontener testu. Wołają więc backend pod `http://backend:8000`, a frontend pod `http://frontend:3000`.
+Testy integracyjne i happy path działają w kontenerze, a tam `localhost` to sam kontener testu. Wołają więc backend pod `http://backend:8000`, a frontend pod `http://frontend:3000`. Adresy i porty hosta ustawia `environment` usługi `frontend-test`, a czyta je tylko `getRunningProject` z `test/fixtures/runningProject.ts`. Bez nich test kończy się błędem z nazwą zmiennej.
+
+Klienta tworzy `createClient` z `test/fixtures/apiClient.ts`, ten sam co w testach jednostkowych. To klient aplikacji z tokenem, który test może zmienić, i z atrapą zapisującą koniec sesji.
 
 Każdy pack backend-db słucha w kontenerze na porcie 8000, a generator ma uruchamiać w weryfikacji `test-integration`, a po nim `happy-path`. To moje decyzje z 2026-12-15, a ich miejsce jest w `4-architektura.md` rozdz. 13.4, 13.7.2 i 15.
 
-Konto z testu zostaje w bazie działającego projektu. Email jest za każdym razem nowy, z domeny `example.com`, więc kolejny przebieg nie kończy się odpowiedzią 409.
+Konto z testu zostaje w bazie działającego projektu. Email i nazwa są za każdym razem nowe, a email jest z domeny `example.com`, więc kolejny przebieg nie kończy się odpowiedzią 409. Daje je `createRegistrationData`.
 
 Happy path sprawdza po kolei:
 
@@ -435,14 +495,14 @@ Happy path sprawdza po kolei:
 
 ## 16. Kontener
 
-`Dockerfile` ma etapy `dependencies`, `test`, `build` i `runtime`, wszystkie na `node:26-trixie-slim`. Ostatni bierze z `build` tylko `.output/`, więc w obrazie aplikacji nie ma testów ani narzędzi. Proces działa jako użytkownik `node` i startuje komendą `node .output/server/index.mjs` na porcie 3000.
+`Dockerfile` ma etapy `dependencies`, `test`, `build` i `runtime`, wszystkie na `node:26-trixie-slim`. Ostatni bierze z `build` tylko `.output/`, więc w obrazie aplikacji nie ma testów ani narzędzi. Obraz ustawia `NODE_ENV=production`. Proces działa jako użytkownik `node` i startuje komendą `node .output/server/index.mjs` na porcie 3000. Pliki `.output/` należą do roota, więc aplikacja nie może nadpisać własnego kodu. `COPY --from` zachowuje właściciela z etapu `build`, dlatego ma `--chown=root:root`.
 
 `.dockerignore` pomija `node_modules/`, `.nuxt/`, `.output/`, `.env` i `.env.local`.
 
 W `contributions/docker-compose.yml`:
 
 - Usługa `frontend` wczytuje `frontend/.env` i `frontend/.env.local`. Nie ma `depends_on` na backend. Gdy backend nie wstanie, frontend działa i pokazuje brak połączenia.
-- Healthcheck woła sam Node, bo obraz nie ma `curl`:
+- Healthcheck ma te same czasy co w packu FastAPI. Woła sam Node, bo obraz nie ma `curl`:
 
 ```text
 fetch('http://127.0.0.1:3000/').then((response) => process.exit(response.ok ? 0 : 1), () => process.exit(1))
@@ -460,29 +520,7 @@ Strona `/notes` pokazuje zalogowanemu listę jego notatek. Dochodzą trzy pliki:
 | `app/pages/notes.vue`     | strona ze strażnikiem `authenticated`, która pobiera listę przez `$api` |
 | `test/nuxt/notes.test.ts` | lista, ładowanie i błąd na podstawionych odpowiedziach                  |
 
-```vue
-<script setup lang="ts">
-import type { Note } from "~/types/note";
-
-definePageMeta({ middleware: "authenticated" });
-
-const { $api } = useNuxtApp();
-const { data: notes, error, pending, refresh } = await useAsyncData("notes", () => $api<Note[]>("/api/v1/notes"), { lazy: true });
-</script>
-
-<template>
-  <section>
-    <template v-if="error && !pending">
-      <p role="alert">{{ getApiErrorMessage(error) }}</p>
-      <button type="button" @click="refresh()">Spróbuj ponownie</button>
-    </template>
-    <ul v-else-if="notes">
-      <li v-for="note in notes" :key="note.id">{{ note.title }}</li>
-    </ul>
-    <p v-else>Ładowanie...</p>
-  </section>
-</template>
-```
+Gotowy kod tych trzech plików jest w README części, w sekcji Rozszerzanie. Stoi tylko tam, bo czyta go właściciel projektu, a drugi egzemplarz rozjechałby się z pierwszym.
 
 Żaden istniejący plik się nie zmienia. Adres wynika z nazwy pliku, a wygasłą sesję, wyłączone konto i powrót po zalogowaniu obsługują klient, wtyczka i layout.
 
@@ -490,13 +528,13 @@ Na tym przykładzie opiera się test rozszerzalności ze `standard_architecture.
 
 Kolejne pliki dochodzą tylko wtedy, gdy funkcja ich potrzebuje:
 
-- formularz dodaje schemat w `app/schemas/note.ts` i jego test w `test/unit/`,
+- formularz dodaje schemat w `app/schemas/note.ts` i jego test w `test/unit/`, a na stronie korzysta z `useForm`, `FormField` i `PasswordField`,
 - stan potrzebny na kilku stronach dodaje magazyn w `app/stores/`,
 - nowy kod błędu z API dostaje komunikat w `app/utils/apiErrorMessage.ts`.
 
 ## 18. Źródła
 
-Dokumentację Nuxta agent czytał w wersji z tagu `v4.7.1`, a pozostałe strony 2026-12-15. Numer P to sprawdzenie na próbnym projekcie z 2026-12-15, w wersjach z sekcji 5. Opisuje je `REVIEW.md` inicjatywy `nuxt_template_pack_requirements`. Nowe twierdzenie o narzędziu dostaje tu źródło albo jest nazwane założeniem, które trzeba sprawdzić przebiegiem.
+Dokumentację Nuxta agent czytał w wersji z tagu `v4.7.1`, a pozostałe strony 2026-12-15. Numer P to sprawdzenie na próbnym projekcie z 2026-12-15 albo na kodzie packa, w wersjach z dnia sprawdzenia. Które z nich są powtórzone na wersjach z sekcji 5, mówi wpis z 2026-12-19 w `REVIEW.md` inicjatywy `nuxt_template_pack_base`. Numery do P-29 opisuje `REVIEW.md` inicjatywy `nuxt_template_pack_requirements`, P-30 do P-36 `PLAN.md` inicjatywy `nuxt_template_pack_base`, a od P-37 jej `REVIEW.md`. Nowe twierdzenie o narzędziu dostaje tu źródło albo jest nazwane założeniem, które trzeba sprawdzić przebiegiem.
 
 | Twierdzenie                                        | Źródło                                                                 |
 | -------------------------------------------------- | ---------------------------------------------------------------------- |
@@ -506,19 +544,24 @@ Dokumentację Nuxta agent czytał w wersji z tagu `v4.7.1`, a pozostałe strony 
 | parser lintera do TypeScriptu 6.1                  | https://typescript-eslint.io/users/dependency-versions/                |
 | podatności i `overrides`                           | P-12                                                                   |
 | `--max-warnings 0`, wtyczka docstringów            | P-2                                                                    |
+| autofix reguły docstringów                         | P-38                                                                   |
 | skan bezpieczeństwa z ESLint 10                    | P-4                                                                    |
 | Knip potrzebuje `nuxt prepare`                     | P-11                                                                   |
+| testy poza skanem martwego kodu                    | https://knip.dev/features/production-mode, P-39                        |
+| `.nuxtrc` zapisywany przez Nuxta                   | https://nuxt.com/docs/4.x/directory-structure/nuxtrc, P-40             |
 | schemat Zoda w `runtimeConfig`                     | https://nuxt.com/docs/4.x/guide/going-further/runtime-config           |
-| adres w HTML, zmiana bez budowania                 | P-6                                                                    |
+| adres w HTML, zmiana bez budowania                 | P-6, P-47                                                              |
 | brak zmiennej i pusta zmienna                      | P-5, P-7                                                               |
 | `--dotenv`, serwer nie czyta plików środowiskowych | https://nuxt.com/docs/4.x/directory-structure/env                      |
-| `make run`, zajęty port                            | P-14, P-20, P-21                                                       |
+| `make run`, zajęty port                            | P-14, P-20, P-21, P-48                                                 |
 | telemetria                                         | https://github.com/nuxt/telemetry                                      |
-| domyślne ponawianie i brak limitu w `ofetch`       | https://github.com/unjs/ofetch                                         |
+| domyślne ponawianie w `ofetch`                     | https://github.com/unjs/ofetch                                         |
+| limit czasu i zerwane połączenie w trakcie body    | P-37                                                                   |
+| odpowiedź bez nagłówka CORS                        | P-46                                                                   |
 | trzy rodzaje błędów, jedno żądanie                 | P-10                                                                   |
 | pełny adres omija `baseURL`                        | P-23                                                                   |
 | `useAsyncData` gubi błąd z własnym `cause`         | wynik kroku 1, Poprawki znalezione przy próbnym projekcie              |
-| drugie 401, zmiana użytkownika                     | P-22                                                                   |
+| drugie 401, zmiana użytkownika                     | P-22, P-43                                                             |
 | adres powrotu                                      | P-18, P-19, P-22                                                       |
 | layouty i strażnicy                                | https://nuxt.com/docs/4.x/directory-structure/app/middleware           |
 | status nieznanego adresu                           | P-8                                                                    |
@@ -528,12 +571,21 @@ Dokumentację Nuxta agent czytał w wersji z tagu `v4.7.1`, a pozostałe strony 
 | projekty Vitesta i środowisko `nuxt`               | https://nuxt.com/docs/4.x/getting-started/testing, P-9                 |
 | typy we wszystkich katalogach testów               | P-3                                                                    |
 | ponowna próba i dane poprzedniej osoby             | P-26                                                                   |
+| zapis użytkownika przez `watch` w layoucie         | P-36                                                                   |
+| szablon tytułu z `templateParams`                  | P-30                                                                   |
+| `NuxtLink` w `error.vue` czyści błąd               | P-31                                                                   |
+| `NUXT_E4011` w trybie dev                          | P-45                                                                   |
+| pole `status` w błędzie Nuxta                      | typ `NuxtError` w paczce `nuxt` 4.7.1                                  |
+| `tsconfig.json` dla `nuxt typecheck`               | P-32                                                                   |
+| nieużywany kod i paczki w Knipie                   | P-34                                                                   |
+| skan a `obiekt[zmienna]`, kolejność błędów pól     | P-35                                                                   |
+| kliknięcie w `NuxtLink` w testach stron            | P-44                                                                   |
 | tekst po `detail`                                  | P-27                                                                   |
 | powód wyjątku w polu `name`                        | https://eslint.org/docs/latest/use/configure/configuration-files, P-28 |
-| `make test` w packu bez generatora                 | P-25                                                                   |
-| testy na działającym projekcie                     | P-16, P-17, P-29                                                       |
-| obraz, użytkownik i healthcheck                    | P-15                                                                   |
-| przykład `notes`                                   | P-16, P-19                                                             |
+| `make test` w packu bez generatora                 | P-25, P-33                                                             |
+| testy na działającym projekcie                     | P-16, P-17, P-29, P-49                                                 |
+| obraz, użytkownik i healthcheck                    | P-15, P-50                                                             |
+| przykład `notes`                                   | P-19, P-51                                                             |
 
 ## 19. Checklista
 
@@ -542,6 +594,7 @@ Dokumentację Nuxta agent czytał w wersji z tagu `v4.7.1`, a pozostałe strony 
 - Czy strony wołają API tylko przez `$api`, ze ścieżką zamiast pełnego adresu?
 - Czy każda decyzja z tabeli w sekcji 7 stoi w jednym pliku?
 - Czy aplikacja zachowuje się tak jak w tabeli z sekcji 10, w każdym wierszu?
+- Czy wylogowanie działa przy danych, w trakcie ładowania i po błędzie, a po nim nie widać danych poprzedniej osoby?
 - Czy adres powrotu przechodzi przez `getRedirectPath`, a w adresie strony nie ma danych użytkownika?
 - Czy teksty zgadzają się z tabelą z sekcji 13?
 - Czy odpowiedzi z kontraktu pochodzą w testach z `test/fixtures/apiResponses.ts`, a happy path przechodzi dwa razy pod rząd?

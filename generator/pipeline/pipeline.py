@@ -39,7 +39,7 @@ class Pipeline:
     7. Sprawdzenie, czy jednorazowe usługi inicjalizujące zakończyły się kodem 0, a backend osiągnął stan healthy.
     8. Uruchomienie testów kontraktu HTTP API na działającym backendzie.
     9. Uruchomienie testów frontendu i backendu.
-    10. Uruchomienie testu happy path.
+    10. Uruchomienie testów integracyjnych frontend-backend i testu happy path.
     11. Zatrzymanie projektu i usunięcie jego zasobów Dockera.
     12. Zapis ścieżki kopii tymczasowej w stagingu i kopia projektu do katalogu tymczasowego w katalogu docelowym.
     13. Zmiana nazwy kopii na katalog projektu.
@@ -91,7 +91,7 @@ class Pipeline:
         self.steps.append(PipelineStep("Check services health", self._step_7_check_services_health))
         self.steps.append(PipelineStep("Run API contract tests", self._step_8_run_api_contract_tests))
         self.steps.append(PipelineStep("Run project tests", self._step_9_run_project_tests))
-        self.steps.append(PipelineStep("Run happy path test", self._step_10_run_happy_path_test))
+        self.steps.append(PipelineStep("Run integration and happy path tests", self._step_10_run_happy_path_test))
         self.steps.append(PipelineStep("Stop project", self._step_11_stop_project))
         self.steps.append(PipelineStep("Copy project to temporary directory", self._step_12_copy_to_temp_dir))
         self.steps.append(PipelineStep("Rename copy to project directory", self._step_13_rename_to_project_dir))
@@ -155,9 +155,9 @@ class Pipeline:
 
     def _step_10_run_happy_path_test(self) -> None:
         """
-        Uruchomienie testu happy path.
+        Uruchomienie testów integracyjnych frontend-backend i testu happy path.
         """
-        logger.info("Running happy path test")
+        logger.info("Running integration and happy path tests")
 
     def _step_11_stop_project(self) -> None:
         """

@@ -2,8 +2,27 @@ services:
     frontend:
         build:
             context: ./frontend
+            target: runtime
         env_file:
             - frontend/.env
             - frontend/.env.local
         ports:
             - "127.0.0.1:${FRONTEND_PORT:?FRONTEND_PORT is not set in the root .env}:3000"
+        healthcheck:
+            test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then((response) => process.exit(response.ok ? 0 : 1), () => process.exit(1))"]
+            interval: 10s
+            timeout: 3s
+            retries: 3
+            start_period: 15s
+            start_interval: 1s
+
+    frontend-test:
+        build:
+            context: ./frontend
+            target: test
+        environment:
+            BACKEND_URL: http://backend:8000
+            FRONTEND_URL: http://frontend:3000
+            BACKEND_PORT: ${BACKEND_PORT:?BACKEND_PORT is not set in the root .env}
+            FRONTEND_PORT: ${FRONTEND_PORT:?FRONTEND_PORT is not set in the root .env}
+        profiles: ["test"]

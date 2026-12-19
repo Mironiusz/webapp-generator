@@ -1,0 +1,8 @@
+{
+  "$schema": "./node_modules/knip/schema.json",
+  "project": ["**/*.{css,mjs,ts,vue}!", "!test/**!"],
+  "eslint": {
+    "config": ["eslint.config.mjs", "eslint.security.config.mjs"]
+  },
+  "ignoreDependencies": ["vue-tsc"]
+}

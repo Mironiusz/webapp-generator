@@ -1,6 +1,6 @@
 # Standard dokumentów agenta
 
-Stan dokumentu: 2026-12-15
+Stan dokumentu: 2026-12-19
 
 ## Po co ten dokument
 
@@ -58,7 +58,7 @@ Wpis ma datę w nagłówku i mówi, co się stało, jaka decyzja zapadła i kto 
 
 `agent_docs/memory/` trzyma wiedzę o repozytorium, która przyda się w następnych zadaniach. Nie zastępuje pamięci osobistej Claude Code, w której są preferencje i sposób współpracy.
 
-Ścieżka wynika ze ścieżki opisywanego kodu: `agent_docs/memory/<pack>/<obszar>.md`, na przykład `agent_docs/memory/frontend_nuxt/auth.md`. Wiedza o całym packu idzie do `agent_docs/memory/<pack>/_wspolne.md`, a o kilku packach do `agent_docs/memory/_przekrojowe.md`. Plik powstaje razem z pierwszym wpisem.
+Ścieżka wynika ze ścieżki opisywanego kodu: `agent_docs/memory/<pack>/<obszar>.md`, na przykład `agent_docs/memory/frontend_nuxt/auth.md`. Wiedza o całym packu idzie do `agent_docs/memory/<pack>/_wspolne.md`. Plik powstaje razem z pierwszym wpisem.
 
 ```text
 ## YYYY-MM-DD - <krótki tytuł> (<INICJATYWA>)
