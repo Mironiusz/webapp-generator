@@ -1,6 +1,6 @@
 # Stan
 
-13.12.2026
+19.12.2026
 
 ## Po co
 
@@ -91,29 +91,29 @@ Te pliki pozwolą mi łatwiej układać sobie pracę krok po kroku i dzielić j�
 
 #### Fundament
 
-- [ ] nowy projekt Nuxta
-- [ ] wybór docelowego układu plików i modułów
-- [ ] routing
-- [ ] Forma packa Nuxta
+- [x] nowy projekt Nuxta
+- [x] wybór docelowego układu plików i modułów
+- [x] routing
+- [x] Forma packa Nuxta
 
 #### Strony bez backendu
 
-- [ ] strona logowania
-- [ ] strona rejestracji
-- [ ] strona aplikacji
-- [ ] strona 404
+- [x] strona logowania
+- [x] strona rejestracji
+- [x] strona aplikacji
+- [x] strona 404
 
 #### Integracja z backendem
 
-- [ ] integracja stron z backendem
-- [ ] obsługa tokena JWT
-- [ ] obsługa błędu logowania
+- [x] integracja stron z backendem
+- [x] obsługa tokena JWT
+- [x] obsługa błędu logowania
 
 #### Testy
 
-- [ ] testy jednostkowe
-- [ ] testy integracyjne
-- [ ] test happy path
+- [x] testy jednostkowe
+- [x] testy integracyjne
+- [x] test happy path
 
 ### 4. Template pack django
 
