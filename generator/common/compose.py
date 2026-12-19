@@ -37,3 +37,13 @@ def build_images(staging_dir: Path) -> None:
     Błąd Docker Compose, np. nieudany build, zgłasza jako GeneratorError z przyczyną.
     """
     run_compose(staging_dir, "build")
+
+
+def start_containers(staging_dir: Path) -> None:
+    """
+    Uruchamia w tle usługi projektu Docker Compose stagingu.
+    Nie czeka, aż backend osiągnie stan healthy.
+    Wyłącza listę postępu Docker Compose, żeby nie zasłaniała przyczyny błędu.
+    Błąd Docker Compose, np. zajęty port albo nieudana migracja, zgłasza jako GeneratorError z komunikatem Docker Compose.
+    """
+    run_compose(staging_dir, "--progress", "quiet", "up", "-d")

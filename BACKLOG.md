@@ -174,7 +174,7 @@ Te pliki pozwolą mi łatwiej układać sobie pracę krok po kroku i dzielić j�
 
 - [x] Pipeline krok 11
 - [x] Pipeline krok 5
-- [ ] Pipeline krok 6
+- [x] Pipeline krok 6
 - [ ] Pipeline krok 7
 - [ ] Pipeline krok 9
 - [ ] Pipeline krok 10

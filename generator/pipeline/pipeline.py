@@ -7,6 +7,7 @@ from generator.pipeline.steps.step_2 import Step2
 from generator.pipeline.steps.step_3 import Step3
 from generator.pipeline.steps.step_4 import Step4
 from generator.pipeline.steps.step_5 import Step5
+from generator.pipeline.steps.step_6 import Step6
 from generator.pipeline.steps.step_11 import Step11
 from generator.pipeline.steps.step_12 import Step12
 from generator.pipeline.steps.step_13 import Step13
@@ -134,7 +135,7 @@ class Pipeline:
         """
         Uruchomienie projektu przez Docker Compose.
         """
-        logger.info("Starting project with Docker Compose")
+        Step6().start_project()
 
     def _step_7_check_services_health(self) -> None:
         """
