@@ -173,12 +173,12 @@ Te pliki pozwolą mi łatwiej układać sobie pracę krok po kroku i dzielić j�
 #### Implementacja pozostałych kroków pipelinu
 
 - [x] Pipeline krok 11
-- [ ] Pipeline krok 5
+- [x] Pipeline krok 5
 - [ ] Pipeline krok 6
 - [ ] Pipeline krok 7
-- [ ] Pipeline krok 8
 - [ ] Pipeline krok 9
 - [ ] Pipeline krok 10
+- [ ] Pipeline krok 8
 
 #### CLI
 

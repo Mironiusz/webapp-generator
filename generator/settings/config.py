@@ -8,6 +8,8 @@ FILE_LOG_LEVEL = logging.DEBUG
 
 LOG_FILE_PATH = Path("log/generator.log")
 
+COMMAND_ERROR_STDOUT_LINES = 20
+
 ROOT_PATH = Path(__file__).resolve().parents[2]
 
 TEMPLATE_PACKS_PATH = ROOT_PATH / "template_packs"

@@ -11,7 +11,7 @@ def run_compose(staging_dir: Path, *args: str) -> None:
     """
     Uruchamia Docker Compose z podanymi argumentami dla projektu w stagingu przez run_command.
     Nazwę projektu podaje zawsze jawnie jako STAGING_COMPOSE_PROJECT_NAME, a plik compose bierze z roota stagingu, żeby nie zależeć od nazwy katalogu ani od katalogu roboczego.
-    Komendę i stdout Docker Compose loguje na poziomie debug, a stderr trafia tylko do komunikatu błędu z run_command.
+    Komendę i stdout udanego wywołania loguje na poziomie debug, a wyjście nieudanego loguje run_command.
     Błędy zgłasza tak jak run_command.
     """
     command = ["docker", "compose", "-p", STAGING_COMPOSE_PROJECT_NAME, "-f", str(staging_dir / COMPOSE_FILE_NAME), *args]
@@ -28,3 +28,12 @@ def remove_compose_project(staging_dir: Path) -> None:
     Błędy zgłasza tak jak run_compose.
     """
     run_compose(staging_dir, "--profile", "*", "down", "--volumes", "--rmi", "local", "--remove-orphans")
+
+
+def build_images(staging_dir: Path) -> None:
+    """
+    Buduje obrazy usług potrzebnych do uruchomienia projektu Docker Compose stagingu.
+    Obrazy testowe pomija.
+    Błąd Docker Compose, np. nieudany build, zgłasza jako GeneratorError z przyczyną.
+    """
+    run_compose(staging_dir, "build")

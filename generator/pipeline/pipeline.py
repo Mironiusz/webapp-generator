@@ -6,6 +6,7 @@ from generator.pipeline.steps.step_1 import Step1
 from generator.pipeline.steps.step_2 import Step2
 from generator.pipeline.steps.step_3 import Step3
 from generator.pipeline.steps.step_4 import Step4
+from generator.pipeline.steps.step_5 import Step5
 from generator.pipeline.steps.step_11 import Step11
 from generator.pipeline.steps.step_12 import Step12
 from generator.pipeline.steps.step_13 import Step13
@@ -127,7 +128,7 @@ class Pipeline:
         """
         Zbudowanie obrazów przez Docker Compose.
         """
-        logger.info("Building images with Docker Compose")
+        Step5().build_images()
 
     def _step_6_start_project(self) -> None:
         """
