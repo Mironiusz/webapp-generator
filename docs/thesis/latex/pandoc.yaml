@@ -1,0 +1,35 @@
+from: markdown
+to: latex
+standalone: true
+fail-if-warnings: true
+
+input-file: praca.md
+output-file: build/praca.tex
+template: latex/template.tex
+wrap: none
+
+top-level-division: section
+syntax-highlighting: monochrome
+cite-method: biblatex
+
+filters:
+  - pandoc-crossref
+  - latex/filter.lua
+
+metadata-files:
+  - metadane.yaml
+
+metadata:
+  bibliography: bibliografia.bib
+  figPrefix: rys.
+  tblPrefix: tab.
+  lstPrefix: listing
+  secPrefix: rozdz.
+  figureTitle: Rysunek
+  tableTitle: Tabela
+  listingTitle: Listing
+  lofTitle: Spis rysunków
+  lotTitle: Spis tabel
+
+variables:
+  csquotes: true

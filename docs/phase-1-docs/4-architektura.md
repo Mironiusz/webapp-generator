@@ -23,23 +23,23 @@ Skrócony przepływ od uruchomienia generatora do gotowego projektu:
 ### 1.3 Najważniejsze założenia architektoniczne
 
 1. Frontend jest niezależny od backendu
-   To założenie wymusza komunikację frontendu i backendu jedynie przez API. Oprócz spełnienia podstawowego rozdzielenia odpowiedzialności, pozwoli to autorom rozszerzeń dodawać obsługę nowych frameworków frontendowych w bardzo łatwy sposób, bez wiedzy o całej reszcie za wyjątkiem kontraktu API.
+   To założenie wymusza komunikację frontendu i backendu jedynie przez API. Oprócz spełnienia podstawowego rozdzielenia odpowiedzialności, pozwala to autorom rozszerzeń dodawać obsługę nowych frameworków frontendowych w bardzo łatwy sposób, bez wiedzy o całej reszcie za wyjątkiem kontraktu API.
 2. Backend i baza danych traktowane są jako backend-db stack
-   Być może na papierze ładnie wyglądałoby pełne rozdzielenie backendu i bazy danych. Jednak baza danych w takim projekcie nie jest wyłącznie schemą zapisaną w SQL. W rzeczywistości backend wpływa na ORM, migracje, modele, auth, strukturę danych wymaganą do uwierzytelniania, tabele techniczne i sposób testowania komunikacji z bazą. Dlatego, żeby całość pozostała w pełni natywna dla frameworków backendowych, będę traktował backend i bazę danych jako nierozerwalną całość - kosztem pewnego złamania DRY.
+   Żeby całość pozostała w pełni natywna dla frameworków backendowych, traktuję backend i bazę danych jako nierozerwalną całość - kosztem pewnego złamania DRY (4.2).
 3. Baza danych wynika z wybranego backend-db stacka
-   Nie wprowadzę pełnej macierzy dowolnego łączenia backendów i baz danych. W podstawowym zakresie pracy obsługiwane będą tylko stacki wskazane w specyfikacji: FastAPI + SQLite oraz Django + PostgreSQL. Dzięki temu każdy backend-db stack może pozostać natywny dla swojej technologii, a generator nie będzie wymuszał sztucznych kombinacji, które zwiększyłyby ilość pracy implementacyjnej, testowej i dokumentacyjnej.
+   Generator obsługuje tylko stacki wskazane w specyfikacji, bez dowolnego łączenia backendów i baz danych (4.3).
 4. Kontrakty zamiast jakichkolwiek adapterów
-   Najprostszą drogą do agresywnego współdzielenia logiki między frameworkami byłoby wprowadzenie adapterów. Z perspektywy generowanego projektu takie adaptery są jednak absolutnie bezużyteczne. W tym projekcie nie dawałyby realnej wartości w wygenerowanej aplikacji, bo użytkownik otrzymałby dodatkową warstwę abstrakcji, której nie potrzebuje do dalszego rozwijania projektu. Dlatego, kosztem DRY i bardziej skomplikowanego kodu, świadomie rezygnuję z użycia adapterów pomiędzy różnymi frameworkami.
+   Z perspektywy generowanego projektu adaptery są absolutnie bezużyteczne (4.4). Dlatego, kosztem DRY i bardziej skomplikowanego kodu, świadomie rezygnuję z użycia adapterów pomiędzy różnymi frameworkami.
 5. Template packi są jednostką rozszerzalności
-   Nowa technologia, na przykład kolejny framework frontendowy lub kolejny backend-db stack powinny być dodawane jako nowy template pack, a nie warunki do core generatora. Core sprawdzi dostępne packi i na tej podstawie będzie walidował konfigurację.
+   Nowa technologia, na przykład kolejny framework frontendowy lub kolejny backend-db stack powinny być dodawane jako nowy template pack, a nie warunki do core generatora. Core sprawdza dostępne packi i na tej podstawie waliduje konfigurację.
 6. Wygenerowany projekt jest samodzielny
    Po jednorazowym wygenerowaniu projekt nie potrzebuje generatora do dalszego funkcjonowania.
-7. Idempotentność i staging
-   Nieudana generacja nie może zostawić pozostałości w katalogu docelowym. Ponowne uruchomienie generatora dla tej samej konfiguracji powinno prowadzić do tej samej struktury projektu i nie może uszkadzać istniejącego wyniku. Każde uruchomienie generatora zaczyna od zera w pustym stagingu, a po błędzie generator sprząta cały run.
+7. Idempotentność, atomowość i staging
+   Ponowne uruchomienie generatora dla tej samej konfiguracji prowadzi do tej samej struktury projektu, a nieudana generacja nie zostawia w katalogu projektu częściowo wygenerowanego projektu (2.21). Istniejący projekt pozostaje nietknięty aż do podmiany w kroku 13 (9.4). Każde uruchomienie generatora zaczyna od zera w pustym stagingu, a po błędzie generator sprząta cały run.
 
 ### 1.4 Relacja architektury do specyfikacji i kryteriów akceptacyjnych
 
-Architektura jest projektowana z myślą o realizacji specyfikacji i spełnieniu wszystkich kryteriów akceptacyjnych. Ocena jej skuteczności będzie dokonywana właśnie na ich podstawie. Jeśli ta architektura zawiera jakiś element, to musi on odpowiadać na problem ze specyfikacji albo kryteriów. Architektura powinna być pod tym względem minimalna: nie rozwiązuje problemów innych niż te wskazane w specyfikacji i nie jest oceniana w inny sposób, niż to wynika z kryteriów akceptacyjnych.
+Architektura jest projektowana z myślą o realizacji specyfikacji i spełnieniu wszystkich kryteriów akceptacyjnych. Ocena jej skuteczności odbywa się właśnie na ich podstawie. Jeśli ta architektura zawiera jakiś element, to musi on odpowiadać na problem ze specyfikacji albo kryteriów. Architektura powinna być pod tym względem minimalna: nie rozwiązuje problemów innych niż te wskazane w specyfikacji i nie jest oceniana w inny sposób, niż to wynika z kryteriów akceptacyjnych.
 
 - Plik ze specyfikacją: 2-specyfikacja.md
 - Plik z kryteriami akceptacyjnymi: 3-kryteria-akceptacyjne.md
@@ -118,7 +118,7 @@ Backend i baza danych są łączone w backend-db stack, ponieważ wybór backend
 
 Główna część generatora odpowiedzialna za obsługę procesu generacji.
 
-Core odpowiada za wczytanie konfiguracji, walidację, wybór template packów, zbudowanie planu generacji, zarządzanie wykonaniem kroków pipeline'u, staging, finalizację i statystyki. Core nie powinien zawierać szczegółowej logiki konkretnych frameworków.
+Zadania core opisuje 6.1. Core nie powinien zawierać szczegółowej logiki konkretnych frameworków.
 
 ### 2.13 Pipeline
 
@@ -130,7 +130,7 @@ Pipeline nie jest samodzielnym silnikiem wykonawczym. Nie obsługuje błędów i
 
 Plan technicznego wykonania generacji utworzony na podstawie konfiguracji i dobranych template packów. Jest zbiorem parametrów dla kroków pipeline'u.
 
-Plan generacji określa, jakie template packi zostaną użyte, jakie pliki całościowe zostaną z nich skopiowane, jakie contributions zostaną dodane do plików składanych.
+Plan generacji określa, jakie template packi są używane, jakie pliki całościowe są z nich kopiowane i jakie contributions trafiają do plików składanych.
 
 ### 2.15 Contribution
 
@@ -162,11 +162,11 @@ Wszystkie sprawdzenia konfiguracji przed rozpoczęciem generacji. Pierwsza czę�
 
 Proces sprawdzania w stagingu, czy wygenerowany projekt działa: uruchomienie przez Docker Compose, testy kontraktu HTTP API, testy frontendu i backendu, testy integracyjne frontend-backend oraz test happy path. Szczegóły opisuje sekcja 15.
 
-### 2.21 Idempotentność
+### 2.21 Idempotentność i atomowość
 
-Właściwość generatora oznaczająca, że ponowne uruchomienie dla tej samej konfiguracji nie prowadzi do niespójnego lub częściowo uszkodzonego projektu.
+Idempotentność oznacza, że kilka uruchomień dla tej samej konfiguracji daje projekt o takiej samej strukturze jak jedno. Każdy run zaczyna od pustego stagingu i podmienia cały katalog projektu, a nie pojedyncze pliki. Bez zgody na użycie niepustego katalogu projektu (10.3) generator niczego w nim nie zmienia. Idempotentność nie obejmuje wartości losowanych sekretów (2.22).
 
-Idempotentność jest szczególnie ważna przy błędach generacji i ponownym uruchamianiu generatora dla tej samej konfiguracji.
+Atomowość oznacza, że nowy projekt pojawia się w katalogu projektu w całości albo wcale. Zapewnia ją zmiana nazwy gotowej kopii (9.4).
 
 ### 2.22 Deterministyczność
 
@@ -180,7 +180,7 @@ Katalog lub plik tworzony przez krok pipeline'u.
 
 ### 2.24 Sekret
 
-Wymagana zmienna środowiskowa części projektu, zadeklarowana w manifeście template packa w required_envs. Jeśli użytkownik nie poda jej wartości, generator losuje ją osobno dla każdego projektu.
+Wymagana zmienna środowiskowa części projektu, zadeklarowana w manifeście template packa w required_envs. Jeśli użytkownik nie podaje jej wartości, generator losuje ją osobno dla każdego projektu.
 
 ### 2.25 Run
 
@@ -190,7 +190,7 @@ Jedno uruchomienie generatora, od wczytania konfiguracji do finalizacji albo cle
 
 ### 3.1 Przepływ i główne etapy działania
 
-Generacja składa się z siedmiu etapów. Etapy 5-7 wykonuje pipeline jako ciąg kroków opisanych w 7.2.
+Generacja składa się z siedmiu etapów. Przed nimi core tworzy rejestr template packów (13.7.1). Etapy 5-7 wykonuje pipeline jako ciąg kroków opisanych w 7.2.
 
 1. Pozyskanie danych wejściowych.
    Generator zaczyna od otrzymania danych wejściowych. To jest jedynie deklaracja od użytkownika, co chce uzyskać:
@@ -202,23 +202,23 @@ Generacja składa się z siedmiu etapów. Etapy 5-7 wykonuje pipeline jako ciąg
    - zmienne środowiskowe
 
 2. Normalizacja konfiguracji
-   Generator przerabia dane wejściowe na spójną konfigurację wewnętrzną za pomocą wspólnego mechanizmu normalizacji danych wejściowych. Wartości zostają uporządkowane i uzupełnione, a wynikiem jest znormalizowana konfiguracja, na której podstawie powstanie projekt. Dzięki temu zarówno kreator, jak i plik konfiguracyjny mogą być interpretowane tak samo.
+   Generator przerabia dane wejściowe na spójną konfigurację wewnętrzną za pomocą wspólnego mechanizmu normalizacji danych wejściowych. Wartości zostają uporządkowane i uzupełnione, a wynikiem jest znormalizowana konfiguracja, na której podstawie powstaje projekt. Dzięki temu zarówno kreator, jak i plik konfiguracyjny mogą być interpretowane tak samo.
 
 3. Walidacja
-   Generator sprawdza, czy porty nie mają konfliktów i nie są zajęte przez inne procesy, czy katalog docelowy istnieje i pozwala na zapis i czy katalog projektu nie istnieje albo jest pusty. Format danych oraz istnienie i typ template packów sprawdza już ładowanie konfiguracji.
+   Generator sprawdza, czy porty nie mają konfliktów i nie są zajęte przez inne procesy, czy katalog docelowy istnieje i pozwala na zapis i czy katalog projektu nie istnieje albo jest pusty (wyjątek opisuje 10.3). Format danych oraz istnienie i typ template packów sprawdza już ładowanie konfiguracji.
 
 4. Stworzenie planu generacji
-   Plan generacji jest zbiorem danych parametryzujących generację projektu. Zostanie on przekazany do pipeline'u. Planowanie odróżnia renderowanie pliku od składania go z kilku packów oraz informuje, jakie pliki całościowe i składane zostaną stworzone.
+   Plan generacji jest zbiorem danych parametryzujących generację projektu. Trafia do pipeline'u. Planowanie odróżnia renderowanie pliku od składania go z kilku packów oraz informuje, jakie pliki całościowe i składane powstają.
 
 5. Generowanie w katalogu roboczym
    Generator nie zaczyna od katalogu docelowego, ale robi staging. Na podstawie stałej listy kroków oraz planu generacji zostaje przeprowadzony cały proces - renderowanie template'ów, tworzenie struktury katalogów, zapis plików i przygotowanie konteneryzacji.
 
 6. Weryfikacja
    Etap sprawdzenia, czy wygenerowany projekt rzeczywiście spełnia wymagania. Jest to główne odróżnienie tego generatora od prostego kopiowania template'ów. Poprawność projektu nie jest oceniana tym, że pliki powstały, tylko tym, że przechodzą wymagane testy.
-   Weryfikacja uruchamia projekt przez Docker Compose, czeka, aż backend będzie gotowy (GET /health/ready), i uruchamia testy kontraktu HTTP API, testy frontendu i backendu, testy integracyjne frontend-backend oraz test happy path.
+   Weryfikacja uruchamia projekt przez Docker Compose, czeka na gotowość backendu (GET /health/ready) i uruchamia testy kontraktu HTTP API, testy frontendu i backendu, testy integracyjne frontend-backend oraz test happy path.
 
 7. Finalizacja
-   Ostatni etap, przenoszący zweryfikowany projekt do katalogu docelowego. Jeśli weryfikacja nie zakończy się sukcesem, projekt nie zostaje przeniesiony do katalogu docelowego.
+   Ostatni etap, przenoszący zweryfikowany projekt do katalogu docelowego. Jeśli weryfikacja nie kończy się sukcesem, projekt nie zostaje przeniesiony do katalogu docelowego.
 
 ### 3.2 Tryb kreatora
 
@@ -250,30 +250,30 @@ To wszystko sprawia, że obsługa takiej macierzy kombinacji szybko stałaby si�
 
 ### 4.3 Baza danych wynikająca z backend-db stacka
 
-Jest to świadome ograniczenie zakresu pracy. Użytkownik nie będzie mógł w podstawowej wersji dowolnie łączyć backendu z bazą danych. Jego decyzją będzie wybór jednego ze wspieranych backend-db stacków: FastAPI + SQLite albo Django + PostgreSQL. Dodanie większej liczby obsługiwanych stacków nie powinno wymagać zmiany założeń architektonicznych, ale zwiększyłoby ilość pracy implementacyjnej, testowej i dokumentacyjnej oraz spowodowałoby konieczność dodawania kolejnych stacków jeden po drugim. Dlatego podstawowa wersja pracy zawiera tylko stacki wskazane w specyfikacji.
+Jest to świadome ograniczenie zakresu pracy. Użytkownik nie może dowolnie łączyć backendu z bazą danych. Jego decyzją jest wybór jednego ze wspieranych backend-db stacków: FastAPI + SQLite albo Django + PostgreSQL. Dodanie większej liczby obsługiwanych stacków nie powinno wymagać zmiany założeń architektonicznych, ale zwiększyłoby ilość pracy implementacyjnej, testowej i dokumentacyjnej oraz spowodowałoby konieczność dodawania kolejnych stacków jeden po drugim. Dlatego podstawowa wersja pracy zawiera tylko stacki wskazane w specyfikacji.
 
 ### 4.4 Kontrakty zamiast adapterów
 
-Ta zasada chroni projekt przed sztuczną warstwą abstrakcji, jaką byłby dowolny adapter. Nie chcę, żeby projekt miał dodatkowe adaptery tylko dlatego, że generator obsłuży inne kombinacje. Dzięki temu spójność zostanie osiągnięta przez kontrakty:
+Ta zasada chroni projekt przed sztuczną warstwą abstrakcji, jaką byłby dowolny adapter. Nie chcę, żeby projekt miał dodatkowe adaptery tylko dlatego, że generator obsługuje inne kombinacje. Spójność zapewniają kontrakty:
 
 - Frontend jest kompatybilny z backendem, bo spełniają kontrakt API,
 - Backend-db stack jest zgodny z wymaganiami projektu, bo spełnia kontrakt danych.
 
-Dzięki temu nie trzeba będzie dodawać sztucznych adapterów, bo kontrakty zapewnią spójność, a template packi zachowają natywność wygenerowanego kodu.
+Dzięki temu nie trzeba dodawać sztucznych adapterów, a template packi zachowują natywność wygenerowanego kodu.
 
 ### 4.5 Natywność template packów
 
-Template pack będzie generował kod, który jest naturalny dla danej technologii. Django nie zostanie wciśnięte w typową strukturę FastAPI, a Nuxt nie będzie udawać Reacta. Dlatego kluczowe będzie dokładne zapoznanie się ze wzorcami standardowymi dla obsługiwanych technologii, a następnie utworzenie każdego template packa zgodnie z nimi. Przykład konwencji:
+Template pack generuje kod, który jest naturalny dla danej technologii. Django nie jest wciskane w typową strukturę FastAPI, a Nuxt nie udaje Reacta. Dlatego każdy template pack jest zgodny ze wzorcami standardowymi dla swojej technologii. Przykład konwencji:
 
 - Django -> Django ORM, migracje Django, struktura Django
 - FastAPI -> struktura FastAPI, osobna konfiguracja aplikacji, osobne modele/schemy
 - Nuxt -> routing oparty na plikach, struktura typowa dla Nuxta
 
-Jeśli wspólne będą jedynie wymagania, a nie struktura kodu, osiągniemy naturalny projekt, pozbawiony złych nawyków lub wymuszeń związanych z innymi frameworkami.
+Wspólne są jedynie wymagania, a nie struktura kodu, więc projekt jest naturalny, pozbawiony złych nawyków lub wymuszeń związanych z innymi frameworkami.
 
 ### 4.6 Kontrolowane powtórzenia zamiast sztucznych abstrakcji
 
-W zwykłym projekcie często dąży się do DRY. W wypadku generatora zbyt agresywne DRY mogłoby jednak sprawić, że ucierpią na tym generowane projekty. Współdzielenie jednej abstrakcji między różnymi frameworkami skończyłoby się strukturą nienaturalną dla żadnego z nich. Z tego powodu akceptuję pewne powtórzenia, jeśli są konieczne, żeby:
+W zwykłym projekcie często dąży się do DRY. W wypadku generatora na zbyt agresywnym DRY cierpią jednak generowane projekty. Współdzielenie jednej abstrakcji między różnymi frameworkami skończyłoby się strukturą nienaturalną dla żadnego z nich. Z tego powodu akceptuję pewne powtórzenia, jeśli są konieczne, żeby:
 
 - template pack pozostał natywny
 - wygenerowany kod pozostał czytelny
@@ -290,16 +290,7 @@ Generator jest jedynie narzędziem do tworzenia projektu, a nie jego częścią.
 
 ### 5.1 Core
 
-Core jest głównym modułem sterującym generatora. Core nie może znać szczegółów frameworków, z jakich korzysta. Musi on orkiestrować cały proces generacji:
-
-- uruchomienie CLI
-- wczytanie danych
-- normalizacja konfiguracji
-- walidacja
-- planowanie
-- zarządzanie wykonaniem kroków pipeline'u
-- obsługa błędów
-- zebranie statystyk
+Core jest głównym modułem sterującym generatora. Core nie może znać szczegółów frameworków, z jakich korzysta. Musi on orkiestrować cały proces generacji (6.1).
 
 Dzięki temu, w przypadku rozszerzania o kolejne technologie, core nie powinien wymagać istotnych modyfikacji.
 
@@ -335,11 +326,11 @@ Zadania outputu:
 
 ### 5.7 Weryfikacja
 
-Weryfikacja sprawdza, czy projekt w stagingu działa poprawnie. Wygenerowany projekt, zanim trafi do katalogu docelowego, jest dokładnie sprawdzany w katalogu stagingu. Dzięki temu nie wprowadzamy niedziałającego projektu do katalogu docelowego. Weryfikacja jest wykonywana jako jeden lub kilka kroków pipeline'u zarządzanego przez core.
+Weryfikacja sprawdza, czy projekt w stagingu działa poprawnie. Wygenerowany projekt przed przeniesieniem do katalogu docelowego jest dokładnie sprawdzany w katalogu stagingu. Dzięki temu nie wprowadzamy niedziałającego projektu do katalogu docelowego. Weryfikację wykonują kroki 5-11 pipeline'u (7.2).
 
 ### 5.8 Statystyki
 
-Część odpowiedzialna za mierzenie i raportowanie przebiegu generacji. Pozwala porównywać czas trwania etapów oraz czas generacji różnych kombinacji technologicznych. Listę zbieranych danych opisuje sekcja 16.
+Część odpowiedzialna za raportowanie przebiegu generacji. Czas mierzy core (6.11). Pozwala porównywać czas trwania etapów oraz czas generacji różnych kombinacji technologicznych. Listę zbieranych danych opisuje sekcja 16.
 
 ## 6 Core generatora
 
@@ -390,7 +381,7 @@ Postępem pipeline'u jest numer i nazwa kroku, wyświetlane przed jego rozpoczę
 
 ### 6.4 Ładowanie konfiguracji
 
-Kiedy CLI już przygotuje dane wejściowe, przekazuje je do core'a. Dane są sprawdzane pod kątem poprawności struktury i syntaktyki, w tym formatu nazwy projektu, portów oraz nazw i wartości zmiennych środowiskowych. Sprawdzane jest też, czy template packi wskazane jako frontend i backend istnieją w rejestrze template packów i mają właściwy typ. Kreator robi to przy wyborze packa, a tryb pliku konfiguracyjnego zaraz po wczytaniu pliku. To pierwsza część walidacji. Następnie dane są przekazywane do modułu normalizacji konfiguracji.
+CLI przekazuje przygotowane dane wejściowe do core'a. Dane są sprawdzane pod kątem poprawności struktury i syntaktyki, w tym formatu nazwy projektu, portów oraz nazw i wartości zmiennych środowiskowych. Sprawdzane jest też, czy template packi wskazane jako frontend i backend istnieją w rejestrze template packów i mają właściwy typ. Kreator robi to przy wyborze packa, a tryb pliku konfiguracyjnego zaraz po wczytaniu pliku. To pierwsza część walidacji. Następnie dane są przekazywane do modułu normalizacji konfiguracji.
 
 ### 6.5 Normalizacja konfiguracji
 
@@ -409,7 +400,7 @@ Walidacja obejmuje sprawdzenie:
 
 - czy porty nie mają konfliktów
 - czy porty nie są zajęte przez inne procesy
-- czy katalog docelowy istnieje i pozwala na zapis, a katalog projektu nie istnieje albo jest pusty
+- czy katalog docelowy istnieje i pozwala na zapis, a katalog projektu nie istnieje albo jest pusty (wyjątek opisuje 10.3)
 
 ### 6.7 Budowanie planu generacji
 
@@ -423,25 +414,25 @@ Plan określa:
 
 ### 6.8 Pipeline jako podmoduł core
 
-Pipeline jest stałą listą kroków wykonywanych po kolei. Plan generacji nie zmienia tej listy, tylko dostarcza krokom parametry. Decyzja, czy przejść dalej, czy przerwać generację, należy do core.
+Pipeline jest stałą listą kroków wykonywanych po kolei. Plan generacji nie zmienia tej listy, tylko dostarcza krokom parametry.
 
 ### 6.9 Zarządzanie wykonaniem kroków pipeline'u
 
-Pipeline wykonuje kroki z parametrami z planu generacji. Core zarządza przebiegiem wykonania, odbiera wynik kroku i decyduje, czy można przejść do kolejnego kroku.
+Pipeline wykonuje kroki z parametrami z planu generacji. Core zarządza przebiegiem wykonania i decyduje, czy można przejść do kolejnego kroku.
 
 Krok jest uznawany za ukończony dopiero po pełnym sukcesie. W przeciwnym wypadku core przerywa generację i uruchamia cleanup.
 
-Wyjątkiem jest krok 14. Po udanym kroku 13 zweryfikowany projekt jest już w katalogu projektu, a cleanup go nie rusza, bo kopia tymczasowa już nie istnieje. Dlatego błąd albo przerwanie w kroku 14 nie oznacza nieudanej generacji. Core uruchamia wtedy cleanup. Jeśli cleanup też nie usunie stagingu, użytkownik dostaje ostrzeżenie, że staging nie został usunięty, a usunie go kolejny run (8.4).
+Wyjątkiem jest krok 14. Po udanym kroku 13 zweryfikowany projekt jest już w katalogu projektu, a cleanup go nie rusza, bo kopia tymczasowa już nie istnieje. Dlatego błąd albo przerwanie w kroku 14 nie oznacza nieudanej generacji. Core uruchamia wtedy cleanup. Jeśli cleanup też nie usuwa stagingu, użytkownik dostaje ostrzeżenie, że staging nie został usunięty, a usuwa go kolejny run (8.4).
 
 ### 6.10 Obsługa błędów i przerwania generacji
 
-Jeśli wystąpi błąd, pipeline przekazuje do core numer i nazwę kroku oraz treść błędu. Core zatrzymuje przechodzenie do kolejnych kroków, przekazuje informację o błędzie do statystyk, uruchamia cleanup całego runa i zwraca błąd użytkownikowi. Tak samo core postępuje przy przerwaniu generacji przez użytkownika.
+Przy błędzie przewidzianym pipeline przekazuje do core numer i nazwę kroku oraz treść błędu, a błąd nieprzewidziany i przerwanie przepuszcza bez zmian. Core zatrzymuje przechodzenie do kolejnych kroków, przekazuje informację o błędzie do statystyk, uruchamia cleanup całego runa i zwraca błąd użytkownikowi. Tak samo core postępuje przy przerwaniu generacji przez użytkownika.
 
-Błąd albo przerwanie przed pipeline'em, czyli przy tworzeniu rejestru template packów, wczytaniu danych, normalizacji, walidacji albo planowaniu, nie uruchamia cleanupu, bo nic jeszcze nie powstało. Statystyki dostają wtedy etap, na którym wystąpił błąd.
+Błąd albo przerwanie przed pipeline'em, czyli przy tworzeniu rejestru template packów, wczytaniu danych, normalizacji, walidacji albo planowaniu, nie uruchamia cleanupu, bo nie ma czego sprzątać. Statystyki dostają wtedy etap, na którym wystąpił błąd.
 
 Rodzaj błędu wpływa tylko na komunikat dla użytkownika, a nie na cleanup. Błąd przewidziany, np. nieudany build, test albo brak uprawnień do katalogu, kończy się komunikatem z przyczyną. Błąd nieprzewidziany, czyli błąd w kodzie generatora, kończy się komunikatem o błędzie wewnętrznym, a pełny ślad stosu trafia do pliku logu. Przerwanie przez użytkownika kończy się komunikatem o przerwaniu generacji.
 
-Jeśli cleanup też zakończy się błędem albo użytkownik go przerwie, użytkownik dostaje najpierw pierwotny błąd, a potem informację, że cleanup się nie udał albo został przerwany (8.4). Kod wyjścia wynika wtedy z pierwotnego błędu.
+Jeśli cleanup też kończy się błędem albo użytkownik go przerywa, użytkownik dostaje najpierw pierwotny błąd, a potem informację, że cleanup się nie udał albo został przerwany (8.4). Kod wyjścia wynika wtedy z pierwotnego błędu.
 
 Generator kończy działanie kodem wyjścia 0 po udanej generacji, 1 po błędzie, 2 po podaniu niepoprawnych argumentów w konsoli i 130 po przerwaniu przez użytkownika.
 
@@ -453,15 +444,13 @@ Core mierzy czas etapów i kroków pipeline'u i przekazuje te dane oraz informac
 
 ### 7.1 Rola pipeline'u w architekturze
 
-Pipeline jest stałą listą kroków wykonywanych po kolei. Kroki dostają parametry z planu generacji. Decyzja, czy przejść dalej, podejmowana jest przez core.
+Pipeline jest stałą listą kroków wykonywanych po kolei. Kroki dostają parametry z planu generacji.
 
 Odpowiedzialności pipeline'u:
 
 - definicja listy kroków
 - wykonywanie poszczególnych kroków
-- zwracanie wyniku kroku do core
-
-Pipeline wykonuje też krok finalizacji, ale decyzja, czy do niego dojść, należy do core.
+- przekazywanie błędu kroku do core
 
 ### 7.2 Pipeline jako uporządkowana lista kroków
 
@@ -492,7 +481,7 @@ Generator nie instaluje zależności na komputerze użytkownika. Zależności in
 
 Pipeline jest narzędziem pomocniczym dla core. Pipeline nie podejmuje decyzji o przerwaniu procesu ani o tym, czy dojść do finalizacji.
 
-Jeśli pojawi się błąd, pipeline przekazuje go do core. Core przerywa generację, uruchamia cleanup i zwraca błąd użytkownikowi.
+Błąd kroku pipeline przekazuje do core (6.10).
 
 ### 7.4 Krok pipeline'u
 
@@ -555,7 +544,7 @@ Dzięki stałej nazwie wszystkie efekty uboczne Dockera da się usunąć bez wie
 
 ### 8.4 Cleanup na początku runa
 
-Jeśli proces zostanie zabity, cleanup się nie wykona. Dlatego każdy run zaczyna od cleanupu pozostałości poprzedniego runa. Tak samo jest, gdy użytkownik przerwie cleanup albo cleanup zakończy się błędem. Nie blokuję przerwania cleanupu, bo pozostałości i tak usunie kolejny run. Staging i projekt Docker Compose stagingu mają zawsze to samo położenie i tę samą nazwę, więc kolejny run znajduje je bez żadnego zapisu. Wyjątkiem jest kopia tymczasowa, bo katalog docelowy zależy od konfiguracji runa. Dlatego krok 12 przed kopią zapisuje w stagingu jej ścieżkę.
+Zabity proces nie wykonuje cleanupu. Dlatego każdy run zaczyna od cleanupu pozostałości poprzedniego runa. Tak samo jest, gdy użytkownik przerywa cleanup albo cleanup kończy się błędem. Nie blokuję przerwania cleanupu, bo pozostałości i tak usuwa kolejny run. Staging i projekt Docker Compose stagingu mają zawsze to samo położenie i tę samą nazwę, więc kolejny run znajduje je bez żadnego zapisu. Wyjątkiem jest kopia tymczasowa, bo katalog docelowy zależy od konfiguracji runa. Dlatego krok 12 przed kopią zapisuje w stagingu jej ścieżkę.
 
 Wspólny staging i projekt Docker Compose oznaczają, że generator wykonuje jeden run na raz. Drugi run uruchomiony w tym samym czasie usunąłby staging i kontenery pierwszego. Akceptuję to, bo generator jest narzędziem uruchamianym ręcznie przez jednego użytkownika.
 
@@ -577,6 +566,8 @@ Katalog docelowy podaje użytkownik w polu project.output_dir. Katalog projektu 
 
 Po udanej generacji i zakończeniu weryfikacji projekt zostaje skopiowany do katalogu tymczasowego w katalogu docelowym, a następnie przemianowany na katalog projektu. Kopia trafia do katalogu docelowego, a nie do stagingu, bo zmiana nazwy jest atomowa tylko w obrębie jednego dysku. Dzięki temu przerwana kopia nie zostawia częściowego projektu w katalogu projektu. Jeśli użytkownik potwierdził użycie istniejącego katalogu projektu, jego zawartość jest usuwana dopiero w tym momencie, tuż przed zmianą nazwy.
 
+Podmiana istniejącego projektu nie jest atomowa, bo usunięcie starego katalogu i zmiana nazwy to dwie operacje. Błąd albo przerwanie w jej trakcie może oznaczać utratę starego projektu. Akceptuję to, bo użytkownik zgadza się na usunięcie zawartości katalogu (10.3), a projekt można wygenerować ponownie z tej samej konfiguracji.
+
 ## 10 Konfiguracja wejściowa
 
 ### 10.1 Zestaw danych wejściowych
@@ -593,7 +584,7 @@ Na dane wejściowe składają się:
 
 ### 10.2 Kreator a plik konfiguracyjny
 
-Oba zakończą się utworzeniem identycznej konfiguracji. Różnice są wyłącznie w zachowaniu.
+Oba dają identyczną konfigurację. Różnice są wyłącznie w zachowaniu.
 
 Kreator sprawdza dane po każdym pytaniu i od razu daje użytkownikowi możliwość ich poprawienia.
 Plik konfiguracyjny jest sprawdzany jako całość. Niepoprawny plik kończy się rzuceniem błędu z informacją, co należy zmienić.
@@ -603,7 +594,7 @@ Niepusty katalog projektu kreator rozwiązuje potwierdzeniem, a w trybie pliku k
 
 Bezwzględna ścieżka katalogu docelowego oraz nazwa projektu. Projekt powstaje w katalogu projektu o nazwie project.name wewnątrz katalogu docelowego.
 
-Katalog docelowy musi istnieć i pozwalać na zapis, ale nie musi być pusty. Katalog projektu nie może istnieć albo musi być pusty. Jeśli istnieje i nie jest pusty, użytkownik musi potwierdzić jego użycie w kreatorze albo uruchomić generator z flagą `--force` - wtedy jego zawartość zostanie usunięta podczas finalizacji, po pozytywnej weryfikacji. Czyszczenie nigdy nie obejmuje pozostałej zawartości katalogu docelowego.
+Katalog docelowy musi istnieć i pozwalać na zapis, ale nie musi być pusty. Katalog projektu nie może istnieć albo musi być pusty. Jeśli istnieje i nie jest pusty, użytkownik musi potwierdzić jego użycie w kreatorze albo uruchomić generator z flagą `--force` - wtedy jego zawartość jest usuwana podczas finalizacji, po pozytywnej weryfikacji. Czyszczenie nigdy nie obejmuje pozostałej zawartości katalogu docelowego.
 
 ### 10.4 Konfiguracja frontendu
 
@@ -653,9 +644,9 @@ Plan generacji powstaje w etapie planowania, po walidacji konfiguracji. Pipeline
 
 Plikami całościowymi są pliki z katalogów części, które git śledzi, oraz nowe pliki, których git nie ignoruje, bez plików usuniętych z dysku. Wyjątkiem jest docker-compose.yml w katalogu części, który nie trafia do projektu, bo służy tylko do pracy nad template packiem (13.2). Lista jest sortowana, żeby kolejność plików była zawsze taka sama.
 
-W ten sposób zarówno użytkownik, który świeżo sklonował repozytorium, jak i osoba rozwijająca template pack, ma zawsze poprawną listę plików do wyrenderowania. Śmieci z lokalnego uruchamiania template packa, takie jak venv, cache czy lokalne pliki .env, nie wpadną do wygenerowanego projektu.
+W ten sposób zarówno użytkownik, który świeżo sklonował repozytorium, jak i osoba rozwijająca template pack, ma zawsze poprawną listę plików do wyrenderowania. Śmieci z lokalnego uruchamiania template packa, takie jak venv, cache czy lokalne pliki .env, nie wpadają do wygenerowanego projektu.
 
-Generator zależy przez to od gita. Akceptuję to, bo generator i tak pobiera się z repozytorium gita. Pliki są kopiowane w dalszym ciągu z dysku, a nie z gita.
+Generator zależy przez to od gita. Akceptuję to, bo generator i tak pobiera się z repozytorium gita. Pliki są kopiowane z dysku, a nie z gita.
 
 ### 11.5 Pliki składane
 
@@ -679,13 +670,13 @@ Minimalne wymagania funkcjonalne i strukturalne wobec danych wymaganych do dzia�
 
 ### 12.4 Zgodność template packów z kontraktami
 
-Każdy dodany template pack musi spełniać kontrakty przypisane do jego typu, inaczej nie będzie kompatybilny z innymi. Frontend musi być zgodny z kontraktem HTTP API, a backend-db stack z kontraktem HTTP API oraz kontraktem danych. Ponieważ kontrakty wynikają z typu template packa, nie są deklarowane w manifeście.
+Każdy dodany template pack musi spełniać kontrakty przypisane do jego typu, inaczej nie jest kompatybilny z innymi. Frontend musi być zgodny z kontraktem HTTP API, a backend-db stack z kontraktem HTTP API oraz kontraktem danych. Ponieważ kontrakty wynikają z typu template packa, nie są deklarowane w manifeście.
 
 ### 12.5 Testowanie zgodności z kontraktami
 
 Zgodność backendu z kontraktem HTTP API sprawdzają wspólne testy kontraktu w katalogu contracts generatora. Testy wysyłają requesty do działającego backendu i porównują statusy, kształty odpowiedzi i wartości detail ze specyfikacją, więc nie zależą od technologii backendu. Generator uruchamia je w weryfikacji każdego projektu. Przypadków, których nie da się wywołać przez samo API, np. logowania nieaktywnego użytkownika, pilnują testy integracyjne backendu.
 
-Każdy frontend dostarcza test happy path, który na działającym projekcie rejestruje użytkownika, loguje go i pobiera jego dane, korzystając z tego samego klienta HTTP co strony aplikacji. Test nie zależy od wybranego backendu, więc ten sam test sprawdza każdy backend-db stack zgodny z kontraktem HTTP API. Jeśli test nie przejdzie, kontrakt nie jest spełniony.
+Każdy frontend dostarcza test happy path, który na działającym projekcie rejestruje użytkownika, loguje go i pobiera jego dane, korzystając z tego samego klienta HTTP co strony aplikacji. Test nie zależy od wybranego backendu, więc ten sam test sprawdza każdy backend-db stack zgodny z kontraktem HTTP API. Jeśli test nie przechodzi, kontrakt nie jest spełniony.
 
 ## 13 Template'y i template packi
 
@@ -705,7 +696,7 @@ Template zawiera też plik README.md w katalogu części, który jest zwykłym p
 
 ### 13.3 Template pack jako jednostka rozszerzalności
 
-Kiedy core zostanie ukończony, rozszerzanie generatora o kolejne wspierane frameworki będzie możliwe poprzez dodanie kolejnego template packa. Celem jest, aby nowa technologia nie wymagała zmiany czegokolwiek i jedynie wymagała dodanie nowego template packa.
+Rozszerzanie generatora o kolejne wspierane frameworki jest możliwe poprzez dodanie kolejnego template packa. Celem jest, aby nowa technologia nie wymagała zmiany czegokolwiek innego.
 
 ### 13.4 Manifest template packa
 
@@ -733,7 +724,7 @@ Sposób uruchomienia testów nie jest częścią manifestu. Każdy template pack
 
 Targety z testami wołają Docker Compose bez własnej nazwy projektu, czyli bez opcji -p. W weryfikacji generator podaje make nazwę projektu Docker Compose stagingu (8.3) w zmiennej COMPOSE_PROJECT_NAME, a opcja -p wygrałaby z nią i zasoby testów wypadłyby poza cleanup. Użytkownik wywołuje te same targety bez tej zmiennej. Docker Compose bierze wtedy nazwę z katalogu projektu, więc testy trafiają do tego samego projektu Docker Compose, który uruchamia `docker compose up -d --build`.
 
-Zależności również nie są częścią manifestu. Template pack deklaruje je w natywnym pliku zależności swojej technologii, na przykład pyproject.toml albo package.json. Zależności między template packami wynikają z ich typów.
+Zależności również nie są częścią manifestu. Template pack deklaruje je w natywnym pliku zależności swojej technologii, na przykład pyproject.toml albo package.json.
 
 Generowane pliki nie są wymieniane w manifeście. Wynikają z plików całościowych template packa, czyli z plików z katalogów części widzianych przez gita (11.4). Tak samo contributions wynikają z plików katalogu contributions widzianych przez gita, więc manifest ich nie wymienia.
 
@@ -862,7 +853,7 @@ Token występuje tylko w .env.local.example template packa. Krok zapisu plików 
 
 Każdy template pack może używać każdego z tych tokenów. Tokeny frontendu i backendu da się podmienić zawsze, bo te części są w każdym projekcie, a token `{{DATABASE_PORT}}` tylko w projekcie, który ma część database.
 
-Jeśli po podmianie w .env.local.example zostanie jakikolwiek `{{...}}`, krok kończy się błędem. Dotyczy to zarówno tokenu części, której nie ma w projekcie, jak i literówki w nazwie tokenu.
+Jeśli po podmianie w .env.local.example zostaje jakikolwiek `{{...}}`, krok kończy się błędem. Dotyczy to zarówno tokenu części, której nie ma w projekcie, jak i literówki w nazwie tokenu.
 
 ### 14.6 .gitignore
 
@@ -872,7 +863,7 @@ Ignorowanie plików technologii, np. venv, node_modules albo cache, należy do .
 
 ## 15 Weryfikacja
 
-Weryfikacja sprawdza w stagingu, czy wygenerowany projekt działa, zanim trafi do katalogu docelowego. Obejmuje kroki 5-11 pipeline'u z 7.2:
+Weryfikacja sprawdza w stagingu, czy wygenerowany projekt działa, przed przeniesieniem go do katalogu docelowego. Obejmuje kroki 5-11 pipeline'u z 7.2:
 
 - zbudowanie i uruchomienie projektu w projekcie Docker Compose stagingu
 - sprawdzenie, czy jednorazowe usługi inicjalizujące zakończyły się kodem 0, a backend osiągnął stan healthy na podstawie GET /health/ready
@@ -886,7 +877,7 @@ Po weryfikacji pipeline wykonuje jeszcze finalizację.
 
 ## 16 Statystyki
 
-Statystyki pozwolą podsumować i porównać różne template packi. CLI pokazuje je użytkownikowi po zakończeniu generacji, udanej albo nie. Zbierane są:
+Statystyki pozwalają podsumować i porównać różne template packi. CLI pokazuje je użytkownikowi po zakończeniu generacji, udanej albo nie. Zbierane są:
 
 - czas całej generacji
 - czas poszczególnych etapów i kroków pipeline'u, także tego, na którym wystąpił błąd
@@ -922,7 +913,7 @@ Statystyki pozwolą podsumować i porównać różne template packi. CLI pokazuj
 |--.gitattributes
 ```
 
-Weryfikacja i finalizacja są krokami w katalogu pipeline. Katalog output zawiera tylko cleanup, bo korzystają z niego zarówno krok 1, jak i core.
+Renderowanie, weryfikacja i finalizacja są krokami w katalogu pipeline. Katalog output zawiera tylko cleanup, bo korzystają z niego zarówno krok 1, jak i core.
 
 ## 18 Struktura wygenerowanego projektu
 
@@ -943,78 +934,34 @@ Każda część projektu ma własne pliki .env i .env.example, a główny .env z
 
 ### 19.1 Kryteria generatora
 
-Za spełnienie kryteriów dotyczących działania generatora odpowiada przede wszystkim core.
-
-Core obsługuje uruchomienie generatora jako narzędzia CLI, wczytanie danych wejściowych, normalizację konfiguracji, walidację, przygotowanie planu generacji, wykonanie pipeline'u oraz zebranie statystyk.
-
-Tryb kreatora oraz tryb pliku konfiguracyjnego są sprowadzane do tej samej znormalizowanej konfiguracji. Dzięki temu dalsze etapy generatora działają tak samo niezależnie od źródła danych wejściowych.
-
-Walidacja konfiguracji przed rozpoczęciem generacji pozwala spełnić kryteria dotyczące wykrywania błędnych danych wejściowych, nieznanych template packów, konfliktów portów, zajętych portów, niepoprawnych zmiennych środowiskowych, niepoprawnego katalogu docelowego oraz niepustego katalogu projektu.
+Za spełnienie kryteriów dotyczących działania generatora odpowiada przede wszystkim core (sekcje 6 i 10).
 
 ### 19.2 Kryteria wspieranych kombinacji
 
-Za spełnienie kryteriów dotyczących wspieranych kombinacji technologicznych odpowiadają rejestr template packów, manifesty template packów oraz plan generacji.
-
-Każda wspierana technologia jest dostarczana przez odpowiedni template pack. Generator nie wybiera frameworków przez warunki zaszyte w core, tylko przez informacje zawarte w manifestach. Dzięki temu możliwe jest sprawdzenie, czy dla wskazanej konfiguracji istnieje komplet wymaganych template packów.
-
-W podstawowym zakresie projektu obsługiwane są kombinacje wynikające ze specyfikacji:
-
-- Nuxt + FastAPI + SQLite
-- Nuxt + Django + PostgreSQL
-
-Konfiguracja z nieznanym template packiem albo packiem złego typu jest odrzucana przy ładowaniu konfiguracji, zanim generator rozpocznie zapis plików.
+Za spełnienie kryteriów dotyczących wspieranych kombinacji technologicznych odpowiadają rejestr template packów i ich manifesty (sekcja 13) oraz plan generacji (sekcja 11).
 
 ### 19.3 Kryteria wygenerowanego projektu
 
-Za spełnienie kryteriów dotyczących wygenerowanego projektu odpowiadają template packi, renderowanie, output oraz weryfikacja.
-
-Template packi dostarczają pliki źródłowe, konfigurację środowiskową, pliki Docker, testy oraz dokumentację. Renderowanie odpowiada za fizyczne utworzenie struktury projektu w katalogu roboczym. Output odpowiada za przeniesienie zweryfikowanego projektu do katalogu docelowego.
-
-Wygenerowany projekt musi zawierać co najmniej:
-
-- frontend
-- backend
-- docker-compose.yml
-- .env i .env.example w katalogu głównym i w każdej części projektu
-- README.md
-- testy
-
-Projekt po wygenerowaniu nie może zależeć runtime'owo od generatora.
+Za spełnienie kryteriów dotyczących wygenerowanego projektu odpowiadają template packi (sekcja 13), renderowanie (sekcja 14), output (sekcja 9) oraz weryfikacja (sekcja 15).
 
 ### 19.4 Kryteria kontraktów
 
-Za spełnienie kryteriów dotyczących kontraktów odpowiadają kontrakt HTTP API, kontrakt danych backend-db oraz weryfikacja.
-
-Kontrakt HTTP API zapewnia spójność komunikacji między frontendem i backendem. Każdy frontend korzysta z tych samych endpointów, a każdy backend musi te endpointy udostępnić zgodnie ze specyfikacją.
-
-Kontrakt danych backend-db określa minimalne wymagania wobec danych potrzebnych do działania mechanizmu rejestracji, logowania i pobierania aktualnego użytkownika. Kontrakt danych nie wymusza identycznej fizycznej struktury tabel we wszystkich backendach, ale wymaga, aby każdy backend-db stack zapewniał wymagane zachowanie.
+Za spełnienie kryteriów dotyczących kontraktów odpowiadają kontrakt HTTP API i kontrakt danych backend-db (sekcja 12) oraz weryfikacja (sekcja 15).
 
 Testy kontraktu sprawdzają w weryfikacji, czy backend spełnia kontrakt HTTP API, testy integracyjne backendu, czy backend komunikuje się z bazą danych, testy integracyjne frontendu, czy klient HTTP frontendu rozumie odpowiedzi backendu, a test happy path, czy działa przepływ rejestracji, logowania i pobrania danych aktualnego użytkownika.
 
-### 19.5 Kryteria idempotentności
+### 19.5 Kryteria idempotentności i atomowości
 
-Za spełnienie kryteriów dotyczących idempotentności odpowiadają pipeline, staging, output oraz cleanup.
-
-Pipeline wykonuje generację jako uporządkowaną listę kroków. Krok zostaje uznany za zakończony dopiero po pełnym sukcesie. Jeśli krok zakończy się błędem, core przerywa generację i uruchamia cleanup całego runa.
-
-Każdy run zaczyna od cleanupu pozostałości poprzedniego runa i pustego stagingu, więc ponowne uruchomienie generatora nie zależy od wyniku poprzedniego.
-
-Staging chroni katalog docelowy przed częściowo wygenerowanym projektem. Projekt trafia do katalogu docelowego dopiero po zakończeniu generacji i pozytywnej weryfikacji. Dzięki temu nieudana generacja nie powinna zostawić uszkodzonego wyniku w katalogu docelowym.
+Za spełnienie kryteriów dotyczących idempotentności i atomowości odpowiadają pipeline (sekcja 7), cleanup (sekcja 8) oraz staging i output (sekcja 9).
 
 ### 19.6 Kryteria rozszerzalności
 
-Za spełnienie kryteriów dotyczących rozszerzalności odpowiadają template packi, manifesty, rejestr template packów, kontrakty oraz plan generacji.
-
-Nowa technologia powinna być dodawana jako nowy template pack. Core nie powinien wymagać istotnych zmian przy dodaniu nowego frontendu albo nowego backend-db stacka.
-
-Frontend musi być zgodny z kontraktem HTTP API. Backend-db stack musi być zgodny z kontraktem HTTP API oraz kontraktem danych. Dzięki temu nowe technologie mogą być dodawane niezależnie od istniejących, bez naruszania już obsługiwanych kombinacji.
-
-Manifest template packa określa informacje potrzebne do użycia danej technologii przez generator. Dzięki temu rejestr template packów wykrywa dostępne template packi i ich typy oraz pilnuje, żeby każda część projektu miała jednego właściciela.
+Za spełnienie kryteriów dotyczących rozszerzalności odpowiadają template packi, manifesty i rejestr template packów (sekcja 13), kontrakty (sekcja 12) oraz plan generacji (sekcja 11).
 
 ## 20 Elementy poza zakresem architektury
 
 Architektura opisuje sposób działania generatora oraz zasady tworzenia wygenerowanego projektu. Nie opisuje elementów, które specyfikacja wymienia w ograniczeniach (15).
 
-Brak tych elementów nie oznacza, że architektura uniemożliwia ich dodanie w przyszłości. Oznacza jedynie, że nie są one wymagane do spełnienia podstawowego zakresu projektu i nie będą podstawą oceny poprawności generatora.
+Brak tych elementów nie oznacza, że architektura uniemożliwia ich dodanie. Oznacza jedynie, że nie są one wymagane do spełnienia podstawowego zakresu projektu i nie są podstawą oceny poprawności generatora.
 
 Generator ma tworzyć kompletny, uruchamialny i rozszerzalny szkielet aplikacji webowej, ale nie ma zastępować pełnej platformy deploymentowej ani produkcyjnej infrastruktury serwerowej.

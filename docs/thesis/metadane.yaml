@@ -1,0 +1,24 @@
+author: Rafał Mironko
+album: 331405
+instytut: Automatyki i Informatyki Stosowanej
+kierunek: Informatyka
+specjalnosc: Inżynieria Oprogramowania
+promotor: dr Szymon Kijas
+
+engtitle: Web Application Skeleton Generator
+
+keywords:
+  - generowanie kodu
+  - szablony projektów
+  - aplikacje fullstack
+  - kontrakt API
+  - konteneryzacja
+  - testy automatyczne
+
+engkeywords:
+  - code generation
+  - project templates
+  - full-stack applications
+  - API contract
+  - containerization
+  - automated testing

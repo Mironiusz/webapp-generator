@@ -494,7 +494,11 @@ Testy uruchamiane są w kontenerach Docker, bez instalowania zależności projek
 
 ### Idempotentność
 
-Ponowne uruchomienie generatora dla tej samej konfiguracji nie może prowadzić do niespójnego lub częściowo uszkodzonego projektu.
+Kilka uruchomień generatora dla tej samej konfiguracji musi dawać projekt o takiej samej strukturze jak jedno uruchomienie, niezależnie od tego, czy poprzednie się udało.
+
+### Atomowość
+
+Nowy projekt musi pojawiać się w katalogu projektu w całości albo wcale.
 
 ### Deterministyczność
 

@@ -1,0 +1,114 @@
+\documentclass[bindingoffset=0mm, footnoteindent=3mm, hyphenation=true]{src/wut-thesis}
+
+\facultyeiti
+\EngineerThesis
+\langpol
+
+\KOMAoptions{fontsize=11pt}
+\usepackage{tgheros}
+\renewcommand{\familydefault}{\sfdefault}
+\renewcommand{\ttdefault}{lmtt}
+\setlength{\emergencystretch}{3em}
+
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{calc}
+\usepackage{etoolbox}
+\usepackage{fvextra}
+\fvset{breaklines=true, fontsize=\small}
+\RecustomVerbatimEnvironment{verbatim}{Verbatim}{}
+$if(highlighting-macros)$
+$highlighting-macros$
+$endif$
+
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\newcounter{none}
+
+\makeatletter
+\newsavebox\pandoc@box
+\newcommand*\pandocbounded[1]{
+  \sbox\pandoc@box{#1}
+  \Gscale@div\@tempa{\textheight}{\dimexpr\ht\pandoc@box+\dp\pandoc@box\relax}
+  \Gscale@div\@tempb{\linewidth}{\wd\pandoc@box}
+  \ifdim\@tempb\p@<\@tempa\p@\let\@tempa\@tempb\fi
+  \ifdim\@tempa\p@<\p@\scalebox{\@tempa}{\usebox\pandoc@box}\else\usebox{\pandoc@box}\fi
+}
+\def\fps@figure{htbp}
+
+\renewcommand{\appendix}[1]{
+    \refstepcounter{section}
+    \tocless{\section*}{Załącznik~\thesection.\hspace*{0.5em}#1}
+    \addcontentsline{toc}{section}{Załącznik~\thesection.\hspace*{0.5em}#1}
+    \addcontentsline{app}{subsection}{\hspace*{-1.1em}\thesection.\hspace*{0.5em}#1}
+}
+\makeatother
+
+$for(header-includes)$
+$header-includes$
+$endfor$
+\counterwithin{codelisting}{section}
+
+$for(bibliography)$
+\addbibresource{$bibliography$}
+$endfor$
+
+\hypersetup{pdftitle={$title$}, pdfauthor={$author$}, pdflang={pl}}
+
+\begin{document}
+
+\instytut{$instytut$}
+\kierunek{$kierunek$}
+\specjalnosc{$specjalnosc$}
+\title{$title$}
+\engtitle{$engtitle$}
+\author{$author$}
+\album{$album$}
+\promotor{$promotor$}
+\date{\the\year}
+\maketitle
+
+\cleardoublepage
+\abstract
+$summary$
+\keywords $for(keywords)$$keywords$$sep$, $endfor$
+
+\clearpage
+\secondabstract
+\begin{otherlanguage*}{english}
+$abstract$
+\end{otherlanguage*}
+\secondkeywords $for(engkeywords)$$engkeywords$$sep$, $endfor$
+
+\pagestyle{plain}
+\cleardoublepage
+\tableofcontents
+
+\cleardoublepage
+\pagestyle{headings}
+
+$body$
+
+\clearpage
+\pagestyle{plain}
+\printbibliography
+
+\clearpage
+\acronymlist
+
+$acronyms$
+
+\clearpage
+\listoffigurestoc
+\vspace{1cm}
+\listoftablestoc
+\vspace{1cm}
+\listofappendicestoc
+
+\renewcommand{\thesection}{\Alph{section}}
+\captionsetup[figure]{list=no}
+\captionsetup[table]{list=no}
+\setcounter{tocdepth}{1}
+
+$appendices$
+
+\end{document}

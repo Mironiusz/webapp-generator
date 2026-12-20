@@ -1,6 +1,6 @@
 # Kryteria akceptacyjne
 
-Stan: 15.12.2026
+Stan: 20.12.2026
 
 ## 1. Cel dokumentu
 
@@ -389,11 +389,11 @@ Kryterium jest spełnione, jeśli frontend wygenerowanego projektu zawiera test 
 
 Typ weryfikacji: automatyczna.
 
-## 12. Kryteria dla idempotentności
+## 12. Kryteria dla idempotentności i atomowości
 
 ### KA-IDEMP-01 - Ponowne uruchomienie generatora
 
-Kryterium jest spełnione, jeśli ponowne uruchomienie generatora dla tej samej konfiguracji nie prowadzi do niespójnego lub częściowo uszkodzonego projektu.
+Kryterium jest spełnione, jeśli ponowne uruchomienie generatora dla tej samej konfiguracji daje projekt o takiej samej strukturze, także po uruchomieniu przerwanym albo zakończonym błędem.
 
 Typ weryfikacji: automatyczna.
 
@@ -539,7 +539,7 @@ Projekt zostaje uznany za zaakceptowany, jeśli:
 - spełnione są wszystkie kryteria dotyczące kontraktu danych
 - spełnione są wszystkie kryteria dotyczące komunikacji między częściami projektu
 - spełnione są wszystkie kryteria dotyczące testów
-- spełnione są wszystkie kryteria dotyczące idempotentności
+- spełnione są wszystkie kryteria dotyczące idempotentności i atomowości
 - spełnione są wszystkie kryteria negatywne
 - spełnione są wszystkie kryteria dotyczące rozszerzalności generatora
 - kryteria jakościowe zostały pozytywnie ocenione ręcznie

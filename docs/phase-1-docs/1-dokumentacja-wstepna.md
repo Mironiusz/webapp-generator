@@ -1,6 +1,6 @@
 # Generator szkieletów aplikacji webowych (webapp boilerplate generator)
 
-Stan: 31.10.2026
+Stan: 20.12.2026
 
 ## Opis problemu
 
@@ -40,7 +40,7 @@ Następnie generator tworzy projekt zawierający:
 
 ### Funkcjonalność techniczna
 
-- idempotentny pipeline (każde uruchomienie zaczyna od zera w katalogu roboczym, projekt trafia do katalogu docelowego dopiero po pozytywnej weryfikacji, a po błędzie generator sprząta cały run)
+- idempotentna i atomowa generacja (każde uruchomienie zaczyna od zera w katalogu roboczym, projekt trafia do katalogu docelowego dopiero po pozytywnej weryfikacji, a po błędzie generator sprząta cały run)
 - walidacja konfiguracji (konflikty portów, katalogi, zmienne środowiskowe podane przez użytkownika)
 - tryb kreatora albo pliku konfiguracyjnego
 - mierzenie czasu generacji i podanie statystyk
