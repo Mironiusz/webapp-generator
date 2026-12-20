@@ -150,7 +150,7 @@ Te pliki pozwolą mi łatwiej układać sobie pracę krok po kroku i dzielić j�
 - [x] Testy normalizacji konfiguracji
 - [x] Testy walidacji konfiguracji
 - [x] Testy tworzenia generation planu
-- [ ] Testy kontraktów wywoływane z generatora
+- [x] Testy kontraktów wywoływane z generatora
 
 #### Pozostałe
 
@@ -178,7 +178,7 @@ Te pliki pozwolą mi łatwiej układać sobie pracę krok po kroku i dzielić j�
 - [x] Pipeline krok 7
 - [x] Pipeline krok 9
 - [x] Pipeline krok 10
-- [ ] Pipeline krok 8
+- [x] Pipeline krok 8
 
 #### CLI
 

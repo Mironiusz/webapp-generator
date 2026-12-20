@@ -1,6 +1,7 @@
 from typing import Self
 
 from generator.common.errors import GeneratorError, PipelineError
+from generator.common.schema import ProjectPart
 from generator.pipeline.schema import PipelineStep
 from generator.pipeline.steps.step_1 import Step1
 from generator.pipeline.steps.step_2 import Step2
@@ -9,6 +10,7 @@ from generator.pipeline.steps.step_4 import Step4
 from generator.pipeline.steps.step_5 import Step5
 from generator.pipeline.steps.step_6 import Step6
 from generator.pipeline.steps.step_7 import Step7
+from generator.pipeline.steps.step_8 import Step8
 from generator.pipeline.steps.step_9 import Step9
 from generator.pipeline.steps.step_10 import Step10
 from generator.pipeline.steps.step_11 import Step11
@@ -150,7 +152,7 @@ class Pipeline:
         """
         Uruchomienie testów kontraktu HTTP API na działającym backendzie.
         """
-        logger.info("Running HTTP API contract tests")
+        Step8(self.generation_plan.ports[ProjectPart.BACKEND]).run_api_contract_tests()
 
     def _step_9_run_project_tests(self) -> None:
         """
