@@ -6,7 +6,7 @@ from generator.registry.schema import TemplatePack, TemplatePackType
 
 
 class SourceFiles(StrictModel):
-    """Pliki z jednego katalogu template packa razem z tym katalogiem, a ścieżki plików są względne od niego."""
+    """Pliki z jednego katalogu template packa, ze ścieżkami względnymi od niego."""
 
     source_dir: Path
     files: list[Path]
@@ -14,8 +14,8 @@ class SourceFiles(StrictModel):
 
 class GenerationPlan(StrictModel):
     """
-    Plan generacji, czyli parametry dla stałej listy kroków pipeline'u.
-    Plan określa, skąd pochodzi każdy plik projektu: czy jest kopiowany z template packa, czy składany z contributions.
+    Plan generacji, czyli parametry dla kroków pipeline'u.
+    Plików, które tworzy sam generator, np. .env, nie wymienia.
     """
 
     project_dir: Path

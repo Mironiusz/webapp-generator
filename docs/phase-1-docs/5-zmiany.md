@@ -1,6 +1,6 @@
 # Zmiany zakresu
 
-Stan: 15.12.2026
+Stan: 20.12.2026
 
 ## 1 Cel dokumentu
 
@@ -49,7 +49,7 @@ Generator wspiera dwie kombinacje: Nuxt + FastAPI + SQLite oraz Nuxt + Django + 
 
 - czas: pack FastAPI zajął 6 dni pracy, a do końca grudnia oprócz niego muszę skończyć generator, pack Nuxta i Django. Jako że pracę piszę głównie w weekendy, to czasu wcale nie mam aż tak dużo
 - drugi backend zamiast drugiego frontendu: frontend zależy wyłącznie od kontraktu HTTP API, więc drugi frontend najmniej sprawdza generator. Drugi backend-db stack sprawdza bazę danych jako osobną usługę, sekrety używane przez kilka usług i niezależność kontraktu API od frameworka, więc lepiej dopracować drugi backend-db stack, niż włożyć ten czas we frontend
-- Django zamiast ASP.NET Core: generator nie uruchamia kodu projektu lokalnie i komunikuje się z template packami wyłącznie przez manifest i Dockera, więc język backendu ma dla niego małe znaczenie. Nową ścieżką w pipelinie jest PostgreSQL jako osobna usługa, a nie język
+- Django zamiast ASP.NET Core: generator nie uruchamia kodu projektu lokalnie i komunikuje się z template packami wyłącznie przez manifest, contributions, make i Dockera, więc język backendu ma dla niego małe znaczenie. Nową ścieżką w pipelinie jest PostgreSQL jako osobna usługa, a nie język
 - dwie kombinacje wystarczą, żeby rozszerzalność pokazać w praktyce: dodanie Django nie może wymagać zmian w template packu Nuxta ani w core
 
 ## 5 Spójność nazewnictwa

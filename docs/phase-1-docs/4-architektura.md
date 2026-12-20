@@ -1,6 +1,6 @@
 # Architektura
 
-Stan: 19.12.2026
+Stan: 20.12.2026
 
 ## 1 Wstęp
 
@@ -130,7 +130,7 @@ Pipeline nie jest samodzielnym silnikiem wykonawczym. Nie obsługuje błędów i
 
 Plan technicznego wykonania generacji utworzony na podstawie konfiguracji i dobranych template packów. Jest zbiorem parametrów dla kroków pipeline'u.
 
-Plan generacji określa, jakie template packi zostaną użyte, jakie pliki zostaną wygenerowane, jakie contributions zostaną dodane do plików składanych.
+Plan generacji określa, jakie template packi zostaną użyte, jakie pliki całościowe zostaną z nich skopiowane, jakie contributions zostaną dodane do plików składanych.
 
 ### 2.15 Contribution
 
@@ -399,6 +399,7 @@ Normalizacja obejmuje:
 
 - uzupełnienie domyślnych portów
 - wylosowanie brakujących sekretów wymaganych przez template packi
+- nadanie tej samej wartości sekretowi wymaganemu w kilku częściach projektu (10.7)
 - pominięcie z ostrzeżeniem portów i zmiennych środowiskowych, których nie deklarują wybrane template packi
 
 ### 6.6 Walidacja konfiguracji
@@ -562,7 +563,7 @@ Wspólny staging i projekt Docker Compose oznaczają, że generator wykonuje jed
 
 ### 9.1 Rola stagingu
 
-Staging zapewnia, że katalog docelowy nie zostaje zaśmiecony niedziałającym projektem. Staging znajduje się w katalogu TEMP generatora. Każdy run zaczyna od pustego katalogu stagingu, który po zakończeniu runa, udanym albo nie, zostaje usunięty. Gwarantuje to, że na dysku nie pozostanie żaden niesprawdzony, niedziałający efekt generacji.
+Staging zapewnia, że katalog docelowy nie zostaje zaśmiecony niedziałającym projektem. Staging znajduje się w katalogu TEMP generatora. Każdy run zaczyna od pustego katalogu stagingu, który po zakończeniu runa, udanym albo nie, zostaje usunięty. Dzięki temu na dysku nie zostaje żaden niesprawdzony, niedziałający efekt generacji. Pozostałości runa, po którym cleanup się nie wykonał, usuwa kolejny run (8.4).
 
 ### 9.2 Katalog roboczy generacji
 
@@ -580,8 +581,9 @@ Po udanej generacji i zakończeniu weryfikacji projekt zostaje skopiowany do kat
 
 ### 10.1 Zestaw danych wejściowych
 
-Dane wejściowe zawsze będą zawierały:
+Na dane wejściowe składają się:
 
+- wersja formatu (tylko w pliku konfiguracyjnym)
 - nazwa projektu
 - katalog docelowy
 - frontend
@@ -617,11 +619,11 @@ Konflikt portów oznacza, że dwie części projektu mają ten sam port hosta. P
 
 ### 10.7 Konfiguracja środowiskowa
 
-Sekrety można tutaj podać, a brakujące generator losuje osobno dla każdego projektu. Każdy template pack może oczekiwać zmiennych środowiskowych. Wartości są podawane osobno dla każdej części projektu i trafiają do jej własnego pliku .env. Sekret o tej samej nazwie może być wymagany w kilku częściach projektu, np. hasło bazy danych wymagane przez backend i database. Część, w której go nie podano, dostaje wartość podaną w innej części, a jeśli nie podano jej nigdzie, sekret jest losowany raz i ma tę samą wartość we wszystkich tych częściach. Podanie dla takiego sekretu różnych wartości w kilku częściach kończy się błędem. Zmienne, których nie wymaga żaden z wybranych template packów, są pomijane z ostrzeżeniem. Każda istniejąca część projektu ma w znormalizowanej konfiguracji swoją sekcję zmiennych, nawet pustą, a część, która nie istnieje, nie ma jej wcale. Nazwy i wartości zmiennych muszą spełniać reguły opisane w specyfikacji.
+Sekrety można tutaj podać, a brakujące generator losuje osobno dla każdego projektu. Każdy template pack może oczekiwać zmiennych środowiskowych. Wartości są podawane osobno dla każdej części projektu i trafiają do jej własnego pliku .env. Sekret o tej samej nazwie może być wymagany w kilku częściach projektu, np. hasło bazy danych wymagane przez backend i database. Część, w której go nie podano, dostaje wartość podaną w innej części, a jeśli nie podano jej nigdzie, sekret jest losowany raz i ma tę samą wartość we wszystkich tych częściach. Podanie dla takiego sekretu różnych wartości w kilku częściach kończy się błędem. Zmienna podana w części, która jej nie wymaga, jest pomijana z ostrzeżeniem i nie wpływa na pozostałe części. Każda istniejąca część projektu ma w znormalizowanej konfiguracji swoją sekcję zmiennych, nawet pustą, a część, która nie istnieje, nie ma jej wcale. Nazwy i wartości zmiennych muszą spełniać reguły opisane w specyfikacji.
 
 ### 10.8 Wartości domyślne
 
-Frontend, backend-db stack, katalog docelowy i nazwa projektu muszą być podane. Domyślny port to port z manifestu template packa, a brakujące sekrety są losowane.
+Frontend, backend-db stack, katalog docelowy i nazwa projektu muszą być podane, a w pliku konfiguracyjnym także version. Domyślny port to port z manifestu template packa, a brakujące sekrety są losowane.
 
 ## 11 Plan generacji
 
@@ -629,7 +631,7 @@ Frontend, backend-db stack, katalog docelowy i nazwa projektu muszą być podane
 
 Plan generacji to dane, które parametryzują stałą listę kroków pipeline'u. Powstaje na podstawie znormalizowanej konfiguracji i manifestów wybranych template packów.
 
-Plan określa, skąd pochodzi każdy plik projektu: które pliki są kopiowane z template packów, które powstają z contributions, a które tworzy generator.
+Plan określa, które pliki projektu są kopiowane z template packów, a które powstają z contributions. Plików, które tworzy sam generator, np. .env i .gitignore, plan nie wymienia.
 
 ### 11.2 Wzór planu generacji
 
@@ -649,7 +651,7 @@ Plan generacji powstaje w etapie planowania, po walidacji konfiguracji. Pipeline
 
 ### 11.4 Pliki całościowe
 
-Plikami całościowymi są pliki z katalogów części, które git śledzi, oraz nowe pliki, których git nie ignoruje, bez plików usuniętych z dysku. Lista jest sortowana, żeby kolejność plików była zawsze taka sama.
+Plikami całościowymi są pliki z katalogów części, które git śledzi, oraz nowe pliki, których git nie ignoruje, bez plików usuniętych z dysku. Wyjątkiem jest docker-compose.yml w katalogu części, który nie trafia do projektu, bo służy tylko do pracy nad template packiem (13.2). Lista jest sortowana, żeby kolejność plików była zawsze taka sama.
 
 W ten sposób zarówno użytkownik, który świeżo sklonował repozytorium, jak i osoba rozwijająca template pack, ma zawsze poprawną listę plików do wyrenderowania. Śmieci z lokalnego uruchamiania template packa, takie jak venv, cache czy lokalne pliki .env, nie wpadną do wygenerowanego projektu.
 
@@ -890,7 +892,6 @@ Statystyki pozwolą podsumować i porównać różne template packi. CLI pokazuj
 - czas poszczególnych etapów i kroków pipeline'u, także tego, na którym wystąpił błąd
 - wybrana kombinacja technologiczna
 - liczba wygenerowanych plików
-- liczba użytych template packów
 - status weryfikacji
 - etap albo krok pipeline'u, na którym wystąpił błąd, i treść błędu
 
@@ -907,25 +908,21 @@ Statystyki pozwolą podsumować i porównać różne template packi. CLI pokazuj
 |  |--/planning
 |  |--/registry
 |  |--/settings
-|  |--/verification
 |--/template_packs
 |--/contracts
 |--/tests
 |--/docs
-|--/docker
 |--/TEMP
 |--/log
 |--main.py
 |--makefile
 |--pyproject.toml
-|--docker-compose.yml
-|--.env
-|--.env.example
 |--README.md
 |--.gitignore
 |--.gitattributes
-|--.dockerignore
 ```
+
+Weryfikacja i finalizacja są krokami w katalogu pipeline. Katalog output zawiera tylko cleanup, bo korzystają z niego zarówno krok 1, jak i core.
 
 ## 18 Struktura wygenerowanego projektu
 

@@ -10,21 +10,13 @@ logger = get_logger(__name__)
 
 
 class Step13:
-    """
-    Zarządza wykonaniem kroku 13: zmiana nazwy kopii tymczasowej na katalog projektu.
-    Ścieżkę kopii krok odczytuje z metadanych runa w stagingu, bo zapisał ją tam krok 12.
-    Istniejący katalog projektu, pusty albo potwierdzony przez użytkownika, jest usuwany dopiero tuż przed zmianą nazwy.
-    Pozostałej zawartości katalogu docelowego krok nie zmienia.
-    """
+    """Krok 13: zmiana nazwy kopii tymczasowej na katalog projektu."""
 
     def __init__(self, project_dir: Path):
         self.project_dir = project_dir
 
     def _rename_temp_dir(self, temp_dir: Path) -> None:
-        """
-        Zmienia nazwę kopii tymczasowej na katalog projektu.
-        Błąd systemu plików, np. brak kopii pod zapisaną ścieżką, zgłasza jako GeneratorError ze ścieżkami kopii i katalogu projektu.
-        """
+        """Zmienia nazwę kopii tymczasowej na katalog projektu."""
         try:
             temp_dir.rename(self.project_dir)
         except OSError as e:
@@ -32,8 +24,8 @@ class Step13:
 
     def rename_to_project_dir(self) -> None:
         """
-        Przenosi zweryfikowany projekt z kopii tymczasowej do katalogu projektu.
-        Brak ścieżki kopii w stagingu zgłasza jako GeneratorError, zanim usunie istniejący katalog projektu.
+        Zastępuje katalog projektu gotową kopią.
+        Stary katalog usuwa dopiero, gdy zna ścieżkę kopii.
         """
         temp_dir = read_temp_dir(STAGING_DIR)
         if temp_dir is None:

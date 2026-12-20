@@ -8,12 +8,7 @@ logger = get_logger(__name__)
 
 
 def run_compose(staging_dir: Path, *args: str) -> str:
-    """
-    Uruchamia Docker Compose z podanymi argumentami dla projektu w stagingu przez run_command i zwraca stdout.
-    Nazwę projektu podaje zawsze jawnie jako STAGING_COMPOSE_PROJECT_NAME, a plik compose bierze z roota stagingu, żeby nie zależeć od nazwy katalogu ani od katalogu roboczego.
-    Komendę i stdout udanego wywołania loguje na poziomie debug, a wyjście nieudanego loguje run_command.
-    Błędy zgłasza tak jak run_command.
-    """
+    """Uruchamia Docker Compose dla projektu w stagingu i zwraca stdout."""
     command = ["docker", "compose", "-p", STAGING_COMPOSE_PROJECT_NAME, "-f", str(staging_dir / COMPOSE_FILE_NAME), *args]
     logger.debug("Running %s", " ".join(command))
     output = run_command(command)
@@ -24,28 +19,20 @@ def run_compose(staging_dir: Path, *args: str) -> str:
 
 def remove_compose_project(staging_dir: Path) -> None:
     """
-    Zatrzymuje projekt Docker Compose stagingu i usuwa jego kontenery, sieci i wolumeny oraz obrazy zbudowane dla tego projektu.
-    Usuwa tylko obrazy bez własnej nazwy, bo obrazy budowane przez template packi nie mogą mieć stałych nazw.
-    Obejmuje też usługi z profilami i kontenery jednorazowe z docker compose run, bo samo down zostawia je razem z ich obrazami.
-    Błędy zgłasza tak jak run_compose.
+    Usuwa projekt stagingu razem z wolumenami i obrazami.
+    Bez --profile "*" zostałyby usługi testowe.
     """
     run_compose(staging_dir, "--profile", "*", "down", "--volumes", "--rmi", "local", "--remove-orphans")
 
 
 def build_images(staging_dir: Path) -> None:
-    """
-    Buduje obrazy usług potrzebnych do uruchomienia projektu Docker Compose stagingu.
-    Obrazy testowe pomija.
-    Błąd Docker Compose, np. nieudany build, zgłasza jako GeneratorError z przyczyną.
-    """
+    """Buduje obrazy projektu, bez testowych."""
     run_compose(staging_dir, "build")
 
 
 def start_containers(staging_dir: Path) -> None:
     """
-    Uruchamia w tle usługi projektu Docker Compose stagingu.
-    Nie czeka, aż backend osiągnie stan healthy.
-    Wyłącza listę postępu Docker Compose, żeby nie zasłaniała przyczyny błędu.
-    Błąd Docker Compose, np. zajęty port albo nieudana migracja, zgłasza jako GeneratorError z komunikatem Docker Compose.
+    Uruchamia projekt w tle i nie czeka na healthy.
+    Lista postępu jest wyłączona, bo zasłania przyczynę błędu.
     """
     run_compose(staging_dir, "--progress", "quiet", "up", "-d")

@@ -11,9 +11,7 @@ logger = get_logger(__name__)
 
 
 class Loader:
-    """
-    Klasa zarządzająca wczytaniem pliku i przerobieniem go na ConfigFile.
-    """
+    """Klasa zarządzająca wczytaniem pliku i przerobieniem go na ConfigFile."""
 
     def __init__(self, config_file_path: Path) -> None:
         self.config_file_path = config_file_path

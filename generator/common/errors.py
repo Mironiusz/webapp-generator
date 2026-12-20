@@ -24,7 +24,7 @@ def format_yaml_error(error: yaml.YAMLError) -> str:
 
 
 class GeneratorError(Exception):
-    """Baza błędów, na których core przerywa generację i pokazuje komunikat użytkownikowi."""
+    """Baza błędów, które przerywają generację i są pokazywane użytkownikowi."""
 
 
 class UnknownTemplatePackError(GeneratorError):
@@ -63,7 +63,7 @@ class InvalidConfigurationError(GeneratorError):
 
 
 class GitError(GeneratorError):
-    """Generator nie mógł wypisać plików template packa przez gita, np. bo git nie jest zainstalowany albo pack nie leży w repozytorium gita."""
+    """Git nie wypisał plików template packa."""
 
     def __init__(self, reason: str) -> None:
         self.reason = reason
@@ -71,7 +71,7 @@ class GitError(GeneratorError):
 
 
 class PipelineError(GeneratorError):
-    """Podczas wykonywania pipeline'u wystąpił błąd w jednym z kroków, a kolejne nie wykonały się."""
+    """Krok pipeline'u skończył się błędem."""
 
     def __init__(self, step_nr: int, step_name: str, reason: str) -> None:
         self.step_nr = step_nr
@@ -81,7 +81,7 @@ class PipelineError(GeneratorError):
 
 
 class CleanupError(GeneratorError):
-    """Cleanup nie usunął pozostałości runa, np. bo inny program trzyma otwarty plik w stagingu albo Docker Compose zakończył się błędem."""
+    """Cleanup nie usunął pozostałości runa, np. przez plik otwarty w innym programie."""
 
     def __init__(self, reason: str) -> None:
         self.reason = reason

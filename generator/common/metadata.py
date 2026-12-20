@@ -8,10 +8,8 @@ from generator.settings.config import METADATA_TEMP_DIR_NAME, STAGING_METADATA_F
 
 def create_metadata(staging_dir: Path, temp_dir: Path) -> None:
     """
-    Tworzy w stagingu plik z metadanymi runa ze ścieżką katalogu tymczasowego.
-    Ścieżka ma być absolutna, bo cleanup kolejnego runa może działać z innego katalogu roboczego.
-    Plik powstaje przez zapis do pliku pomocniczego i podmianę, żeby przerwanie zapisu nie zostawiło niepełnego pliku.
-    Błąd systemu plików zgłasza jako GeneratorError ze ścieżką pliku.
+    Zapisuje w stagingu ścieżkę katalogu tymczasowego.
+    Podmienia gotowy plik, żeby przerwany zapis nie zostawił połowy metadanych.
     """
     metadata_path = staging_dir / STAGING_METADATA_FILE_NAME
     partial_path = metadata_path.with_name(f"{metadata_path.name}.partial")
@@ -24,10 +22,7 @@ def create_metadata(staging_dir: Path, temp_dir: Path) -> None:
 
 
 def read_temp_dir(staging_dir: Path) -> Path | None:
-    """
-    Zwraca ścieżkę katalogu tymczasowego z pliku z metadanymi runa albo None, gdy pliku nie ma.
-    Błąd systemu plików i niepoprawny plik zgłasza jako GeneratorError ze ścieżką pliku.
-    """
+    """Zwraca zapisaną ścieżkę katalogu tymczasowego albo None, gdy pliku nie ma."""
     metadata_path = staging_dir / STAGING_METADATA_FILE_NAME
     if not metadata_path.is_file():
         return None

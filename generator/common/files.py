@@ -5,11 +5,7 @@ from generator.common.errors import GeneratorError
 
 
 def read_text_file(source_path: Path) -> str:
-    """
-    Czyta plik tekstowy w UTF-8.
-    BOM na początku pliku jest pomijany.
-    Błąd systemu plików i inne kodowanie niż UTF-8 zgłasza jako GeneratorError ze ścieżką pliku.
-    """
+    """Czyta plik tekstowy w UTF-8 i pomija BOM."""
     try:
         with open(source_path, encoding="utf-8-sig") as f:
             return f.read()
@@ -18,11 +14,7 @@ def read_text_file(source_path: Path) -> str:
 
 
 def write_text_file(content: str, target_path: Path) -> None:
-    """
-    Zapisuje treść do pliku tekstowego w UTF-8.
-    Końce linii są zawsze LF, żeby wynik nie zależał od systemu.
-    Błąd systemu plików zgłasza jako GeneratorError ze ścieżką pliku.
-    """
+    """Zapisuje tekst w UTF-8, zawsze z końcami linii LF."""
     try:
         with open(target_path, encoding="utf-8", mode="w", newline="\n") as f:
             f.write(content)
@@ -31,10 +23,7 @@ def write_text_file(content: str, target_path: Path) -> None:
 
 
 def remove_dir(target_dir: Path) -> None:
-    """
-    Usuwa podany katalog albo nic nie robi, jeśli nie istnieje.
-    Błąd systemu plików, np. plik zablokowany przez inny program, zgłasza jako GeneratorError ze ścieżką katalogu.
-    """
+    """Usuwa katalog, a jeśli go nie ma, nic nie robi."""
     try:
         shutil.rmtree(target_dir)
     except FileNotFoundError:

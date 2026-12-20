@@ -1,6 +1,6 @@
 # Specyfikacja
 
-Stan: 19.12.2026
+Stan: 20.12.2026
 
 ## 1. Cel dokumentu
 
@@ -55,7 +55,7 @@ Generator przyjmuje plik konfiguracyjny i działa bez jakiejkolwiek interakcji. 
 
 Dane wejściowe są określane na podstawie kreatora lub pliku konfiguracyjnego.
 
-- version (tylko w pliku konfiguracyjnym)
+- version - wersja formatu, obecnie 1 (tylko w pliku konfiguracyjnym)
 - project.name
 - project.output_dir - katalog docelowy
 - frontend - nazwa katalogu template packa frontendu
@@ -478,7 +478,7 @@ Na hoście potrzebne są:
 - Docker z Docker Compose v2
 - make do testów i komend developerskich
 
-Generator też ich wymaga, bo w weryfikacji uruchamia projekt i jego testy.
+Generator też ich wymaga, bo w weryfikacji uruchamia projekt i jego testy. Do działania potrzebuje też Pythona 3.13 albo nowszego i gita.
 
 ## 13. Wymagania testowe
 
@@ -486,7 +486,7 @@ Generator też ich wymaga, bo w weryfikacji uruchamia projekt i jego testy.
 - testy jednostkowe frontendu
 - testy integracyjne backend-db
 - testy integracyjne frontend-backend
-- test happy path: rejestracja, logowanie i pobranie danych aktualnego użytkownika przez frontend na działającym projekcie
+- test happy path: rejestracja, logowanie i pobranie danych aktualnego użytkownika klientem HTTP frontendu na działającym projekcie
 
 Testy uruchamiane są w kontenerach Docker, bez instalowania zależności projektu na hoście.
 

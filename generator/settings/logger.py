@@ -43,7 +43,7 @@ _VALID_LOG_LEVELS: Final[frozenset[int]] = frozenset(
 
 
 class _LevelAwareFormatter(logging.Formatter):
-    """Formatuje logi DEBUG szerzej niż pozostałe poziomy."""
+    """Dodaje do logów DEBUG nazwę funkcji i numer linii."""
 
     def __init__(self) -> None:
         super().__init__()
@@ -64,7 +64,7 @@ class _LevelAwareFormatter(logging.Formatter):
 
 
 class _ConsoleFormatter(_LevelAwareFormatter):
-    """Dodaje kolor ANSI do komunikatu przeznaczonego dla konsoli."""
+    """Koloruje logi w konsoli."""
 
     def format(self, record: logging.LogRecord) -> str:
         formatted_message = super().format(record)
@@ -78,7 +78,7 @@ class _ConsoleFormatter(_LevelAwareFormatter):
 
 @final
 class Logger:
-    """Jednorazowo konfiguruje nadrzędny logger aplikacji."""
+    """Konfiguruje bazowy logger aplikacji, tylko raz."""
 
     _instance: ClassVar[Logger | None] = None
     _lock: ClassVar[threading.RLock] = threading.RLock()
@@ -123,7 +123,7 @@ class Logger:
         self._log_file_path = Path(LOG_FILE_PATH)
 
     def _validate_config(self) -> None:
-        """Odrzuca niepoprawną konfigurację bez stosowania fallbacków."""
+        """Sprawdza konfigurację loggera."""
         if not isinstance(self._base_logger_name, str) or not self._base_logger_name.strip():
             raise ValueError("BASE_LOGGER_NAME must be a non-empty string")
 
@@ -199,17 +199,17 @@ class Logger:
 
 
 def configure_logging() -> logging.Logger:
-    """Konfiguruje system logowania aplikacji i zwraca bazowy logger."""
+    """Konfiguruje logowanie i zwraca bazowy logger."""
     return Logger().configure()
 
 
 def get_logger(name: str) -> logging.Logger:
-    """Zwraca logger modułu bez uruchamiania konfiguracji systemu."""
+    """Zwraca logger modułu, ale go nie konfiguruje."""
     return logging.getLogger(_normalize_logger_name(name))
 
 
 def _normalize_logger_name(name: str) -> str:
-    """Buduje nazwę loggera należącą do przestrzeni nazw aplikacji."""
+    """Dopisuje nazwę aplikacji na początku nazwy loggera."""
     if not isinstance(name, str):
         raise TypeError("Logger name must be a string")
 

@@ -20,46 +20,28 @@ COMPOSE_SECTIONS = ("services", "volumes", "networks")
 
 
 class ComposeDumper(yaml.SafeDumper):
-    """Zapisuje docker-compose.yml z rozwiniętymi wartościami kotwic zamiast aliasów, bo klucze x- z kotwicami nie trafiają do pliku."""
+    """Zapisuje docker-compose.yml bez aliasów, bo klucze x- z kotwicami do niego nie trafiają."""
 
     @override
     def ignore_aliases(self, _data: Any) -> bool:
-        """Każe zapisywać współdzielone wartości w pełnej postaci w każdym miejscu użycia."""
+        """Każe powtarzać wspólne wartości w całości."""
         return True
 
 
 class Step4:
-    """
-    Zarządza wykonaniem kroku 4: złożenie plików składanych z contributions i zapis stałego .gitignore w roocie projektu.
-    Krok tworzy w roocie stagingu:
-
-    - docker-compose.yml scalony sekcja po sekcji z contributions template packów
-    - README.md ze wstępu, contributions template packów i zakończenia
-    - .gitignore z wzorcami .env i .env.local
-
-    Contributions są składane w kolejności frontend, backend-db, a template pack bez contribution do danego pliku jest pomijany.
-    Contribution do README.md z samymi białymi znakami jest pomijana tak samo jak jej brak.
-    docker-compose.yml ma sekcje services, volumes i networks w tej kolejności, bez pustych sekcji i bez kluczy x-.
-    Krok kończy się błędem, jeśli contribution do docker-compose.yml jest pusta albo niepoprawna albo nie ma usługi którejś z części swojego template packa.
-    Błędem jest też ta sama nazwa w tej samej sekcji docker-compose.yml u dwóch template packów.
-    """
+    """Krok 4: pliki składane z contributions i .gitignore w roocie projektu."""
 
     def __init__(self, contribution_files: Mapping[TemplatePackType, SourceFiles], template_packs: Mapping[TemplatePackType, TemplatePack]):
         self.contribution_files = contribution_files
         self.template_packs = template_packs
 
     def _create_gitignore(self) -> None:
-        """Zapisuje w roocie stagingu stały .gitignore z wzorcami .env i .env.local."""
+        """Zapisuje stały .gitignore w roocie stagingu."""
         file_content = "\n".join(GITIGNORE_PATTERNS)
         write_text_file(file_content, STAGING_DIR / GITIGNORE_FILE_NAME)
 
     def _create_readme(self) -> None:
-        """
-        Składa README.md ze wstępu, contributions template packów i zakończenia, a potem zapisuje go w roocie stagingu.
-        Contribution z samymi białymi znakami pomija tak samo jak brak contribution.
-        Z początku i z końca każdego fragmentu, także wstępu i zakończenia, zdejmuje białe znaki, w tym puste linie.
-        Fragmenty łączy jedną pustą linią, a plik kończy jednym znakiem nowej linii.
-        """
+        """Składa README.md ze wstępu, contributions i zakończenia."""
         readme_content_list = [README_INTRO.strip()]
         for pack in TEMPLATE_PACK_ORDER:
             contribution_path = self.contribution_files[pack].source_dir / README_FILE_NAME
@@ -75,10 +57,7 @@ class Step4:
         write_text_file(readme_content, STAGING_DIR / README_FILE_NAME)
 
     def _load_compose_contribution(self, contributions_dir: Path) -> dict[str, Any]:
-        """
-        Wczytuje contribution template packa do docker-compose.yml jako mapę.
-        Pusta contribution, niepoprawny YAML i root, który nie jest mapą, kończą się błędem GeneratorError ze ścieżką pliku.
-        """
+        """Wczytuje contribution template packa do docker-compose.yml."""
         compose_path = contributions_dir / COMPOSE_FILE_NAME
 
         compose_content = read_text_file(compose_path)
@@ -97,12 +76,7 @@ class Step4:
         return compose_object
 
     def _validate_compose_contribution(self, compose: Mapping[str, Any], template_pack: TemplatePack) -> None:
-        """
-        Sprawdza, czy contribution template packa do docker-compose.yml spełnia zasady składania.
-        W roocie mogą być tylko sekcje services, volumes i networks oraz klucze x-.
-        Każda część, której template pack jest właścicielem, musi mieć usługę o swojej nazwie.
-        Błąd zgłasza jako InvalidTemplatePackError z nazwą template packa.
-        """
+        """Sprawdza, czy contribution ma tylko dozwolone sekcje i usługę dla każdej części packa."""
         unknown_keys = [key for key in compose if key not in COMPOSE_SECTIONS and not key.startswith("x-")]
         if unknown_keys:
             raise InvalidTemplatePackError(template_pack.name, f"Unknown root keys in {COMPOSE_FILE_NAME} contribution: {', '.join(unknown_keys)}")
@@ -114,9 +88,8 @@ class Step4:
 
     def _merge_compose_section(self, section_name: str, contributions: Mapping[TemplatePackType, Mapping[str, Any]]) -> dict[str, Any]:
         """
-        Scala jedną sekcję docker-compose.yml z contributions template packów w kolejności składania.
-        Ta sama nazwa w sekcji u dwóch template packów kończy się błędem GeneratorError z nazwami obu packów.
-        Brak sekcji i sekcja bez wartości oznaczają, że template pack nic do niej nie wnosi.
+        Scala jedną sekcję docker-compose.yml z obu packów.
+        Powtórzona nazwa to błąd, bo jeden pack nadpisałby drugi.
         """
         merged_section: dict[str, Any] = {}
         owners: dict[str, str] = {}
@@ -133,9 +106,8 @@ class Step4:
 
     def _create_compose(self) -> None:
         """
-        Wczytuje i sprawdza contributions do docker-compose.yml, scala je sekcja po sekcji i zapisuje wynik w roocie stagingu.
-        Sekcje mają stałą kolejność services, volumes, networks, a pusta sekcja nie trafia do pliku.
-        Scalane są tylko te trzy sekcje, więc klucze x- nie trafiają do pliku.
+        Składa docker-compose.yml z contributions obu packów.
+        Klucze x- nie trafiają do pliku.
         """
         contributions: dict[TemplatePackType, dict[str, Any]] = {}
         for pack_type in TEMPLATE_PACK_ORDER:

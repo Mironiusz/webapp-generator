@@ -10,11 +10,10 @@ logger = get_logger(__name__)
 
 
 def exit_with_error(message: str, error: BaseException, exit_code: int, with_stack_trace: bool = False) -> NoReturn:
-    """
-    Pokazuje komunikat o błędzie, a po nim notatki dopisane do wyjątku i kończy generator podanym kodem wyjścia.
-    Trace stosu dołącza tylko z flagą, bo potrzebny jest wyłącznie przy błędzie w kodzie generatora (6.10).
-    """
-    logger.error(message, exc_info=error if with_stack_trace else None)
+    """Pokazuje błąd z notatkami i kończy generator podanym kodem."""
+    logger.error(message)
+    if with_stack_trace:
+        logger.debug("Stack trace of the internal error", exc_info=error)
     notes: list[str] = getattr(error, "__notes__", [])
     for note in notes:
         logger.error(note)

@@ -23,14 +23,17 @@ SECRET_RULE = f"Use letters, digits, ., _ and -, at least {ENV_VALUE_MIN_LENGTH}
 
 @dataclass(frozen=True)
 class WizardAnswers:
-    """Odpowiedzi z kreatora. force to zgoda na zastąpienie niepustego katalogu projektu, której nie ma w konfiguracji."""
+    """
+    Odpowiedzi z kreatora.
+    force to zgoda na zastąpienie niepustego katalogu projektu.
+    """
 
     config_file: ConfigFile
     force: bool
 
 
 def _matches(expected_type: Any, rule: str) -> Callable[[str], bool | str]:
-    """Zwraca walidator questionary, który sprawdza odpowiedź podanym typem i przy błędzie pokazuje regułę."""
+    """Zwraca walidator questionary, który przy złej odpowiedzi pokazuje regułę."""
     adapter = TypeAdapter(expected_type)
 
     def validate(answer: str) -> bool | str:
@@ -46,9 +49,8 @@ def _matches(expected_type: Any, rule: str) -> Callable[[str], bool | str]:
 
 class Wizard:
     """
-    Tryb kreatora, w którym użytkownik podaje dane projektu w konsoli (6.3).
-    Format odpowiedzi jest sprawdzany w trakcie pisania, a katalogi i porty dopiero po odpowiedzi, bo questionary sprawdza odpowiedź po każdym znaku.
-    Pytania idą przez unsafe_ask, bo zwykłe ask po ctrl+c zwraca None zamiast przerwać generator.
+    Kreator, który zbiera dane projektu w konsoli (6.3).
+    Używa unsafe_ask, bo zwykłe ask nie przerywa generatora po ctrl+c.
     """
 
     def __init__(self, available_packs: dict[str, TemplatePack], force: bool) -> None:
@@ -56,7 +58,7 @@ class Wizard:
         self.force = force
 
     def _show_error(self, message: str) -> None:
-        """Pokazuje powód, dla którego kreator powtarza pytanie."""
+        """Wypisuje błąd w konsoli."""
         questionary.print(message, style=ERROR_STYLE)
 
     def _ask_output_dir(self, default: str) -> str:
@@ -73,8 +75,8 @@ class Wizard:
 
     def _ask_project(self) -> tuple[ProjectConfig, bool]:
         """
-        Pyta o nazwę projektu i katalog docelowy, aż katalog projektu da się utworzyć albo użytkownik zgodzi się go zastąpić.
-        Zwraca sekcję project i zgodę na zastąpienie niepustego katalogu projektu (10.3).
+        Pyta o nazwę i katalog, aż projekt będzie miał gdzie powstać.
+        Zwraca też zgodę na zastąpienie niepustego katalogu projektu (10.3).
         """
         name = ""
         output_dir = ""
@@ -103,7 +105,7 @@ class Wizard:
         return pack_name
 
     def _ask_port(self, part: str, default_port: Port, taken_ports: Collection[Port]) -> Port:
-        """Pyta o port części projektu, aż użytkownik poda port, którego nie używa ani inna część projektu, ani inny proces (10.6)."""
+        """Pyta o port części, aż użytkownik poda wolny."""
         default = str(default_port)
         while True:
             default = questionary.text(f"Port for {part}", default=default, validate=_matches(Port, PORT_RULE)).unsafe_ask()
@@ -116,7 +118,7 @@ class Wizard:
                 return port
 
     def _ask_ports(self, manifests: list[Manifest]) -> dict[str, Port]:
-        """Pyta o port każdej części projektu, podpowiadając port domyślny z manifestu."""
+        """Pyta o port każdej części i podpowiada domyślny z manifestu."""
         ports: dict[str, Port] = {}
         for manifest in manifests:
             for part, default_port in manifest.ports.items():
@@ -126,8 +128,8 @@ class Wizard:
 
     def _ask_envs(self, manifests: list[Manifest]) -> dict[str, dict[str, str]]:
         """
-        Pyta o sekrety wymagane przez template packi. Pusta odpowiedź oznacza, że sekret wylosuje normalizacja.
-        O sekret wymagany w kilku częściach pyta raz, bo normalizacja sama przenosi jego wartość do pozostałych części (10.7).
+        Pyta o sekrety, a te bez odpowiedzi wylosuje normalizacja.
+        O wspólny sekret pyta tylko raz (10.7).
         """
         matches_secret = _matches(EnvValue, SECRET_RULE)
         asked_names: set[str] = set()
@@ -147,9 +149,8 @@ class Wizard:
 
     def _save_answers(self, project_name: str, answers: dict[str, Any]) -> None:
         """
-        Zapisuje odpowiedzi jako plik konfiguracyjny w bieżącym katalogu, żeby dało się ponowić generację bez kreatora (6.3).
-        Podane sekrety są w pliku jawnie, bo bez nich ponowiona generacja dałaby inny projekt.
-        Nieudany zapis nie przerywa generacji, bo odpowiedzi użytkownika są już kompletne.
+        Zapisuje odpowiedzi jako plik konfiguracyjny, żeby dało się powtórzyć generację bez kreatora (6.3).
+        Sekrety są w nim jawnie.
         """
         path = Path.cwd() / f"{project_name}.yaml"
         if path.exists() and not questionary.confirm(f"{path} already exists. Overwrite it?", default=False).unsafe_ask():
@@ -164,7 +165,7 @@ class Wizard:
             questionary.print(f"Your answers were saved to {path}")
 
     def get_answers(self) -> WizardAnswers:
-        """Pyta użytkownika o dane projektu, zapisuje je jako plik konfiguracyjny i zwraca razem ze zgodą na zastąpienie katalogu projektu."""
+        """Pyta o wszystkie dane projektu i zapisuje odpowiedzi do pliku."""
         project, force = self._ask_project()
         frontend = self._ask_pack("Frontend", TemplatePackType.FRONTEND)
         backend = self._ask_pack("Backend and database", TemplatePackType.BACKEND_DB)

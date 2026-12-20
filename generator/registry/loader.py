@@ -11,9 +11,7 @@ logger = get_logger(__name__)
 
 
 class Loader:
-    """
-    Klasa zarządzająca wczytaniem manifestu i przerobieniem go na Manifest.
-    """
+    """Klasa zarządzająca wczytaniem manifestu i przerobieniem go na Manifest."""
 
     def _get_manifest(self, manifest_path: Path) -> Manifest:
         """Wczytuje plik manifestu i zwraca obiekt Manifest."""

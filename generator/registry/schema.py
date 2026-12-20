@@ -5,7 +5,7 @@ from generator.common.schema import EnvName, Port, ProjectPart, StrictModel
 
 
 class TemplatePackType(StrEnum):
-    """Typ template packa, określający, którą część projektu generuje."""
+    """Typ template packa, określający, które części projektu generuje."""
 
     BACKEND_DB = "backend-db"
     FRONTEND = "frontend"
@@ -66,6 +66,7 @@ class Manifest(StrictModel):
 class TemplatePack(StrictModel):
     """
     Nazwa, ścieżka i manifest, czyli wszystko o template packu.
+    path to katalog template, a nie katalog packa.
     """
 
     name: str

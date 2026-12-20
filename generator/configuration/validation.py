@@ -20,10 +20,8 @@ def is_port_free(port: int) -> bool:
 
     def _can_bind(family: socket.AddressFamily, host: str, port: int) -> bool:
         """
-        Sprawdza, czy port da się zająć na adresie wildcard danej rodziny adresów.
-        Na Windowsie bind idzie z SO_EXCLUSIVEADDRUSE, bo bez niej przechodzi obok procesu słuchającego na konkretnym adresie.
-        Na pozostałych systemach bind idzie z SO_REUSEADDR, bo bez niej blokują go zamknięte połączenia w TIME_WAIT.
-        System bez obsługi danej rodziny adresów nie może mieć na niej zajętego portu.
+        Sprawdza, czy da się zająć port.
+        Bez tych opcji gniazda Windows uznaje czasem zajęty port za wolny, a Linux wolny za zajęty.
         """
         try:
             with socket.socket(family, socket.SOCK_STREAM) as sock:
@@ -45,7 +43,7 @@ def is_port_free(port: int) -> bool:
 
 
 def _is_dir_writeable(path: Path) -> bool:
-    """Sprawdza, czy w katalogu docelowym da się utworzyć katalog, tworząc i usuwając katalog tymczasowy."""
+    """Sprawdza prawo zapisu, tworząc na chwilę katalog tymczasowy."""
     try:
         with tempfile.TemporaryDirectory(dir=path):
             pass
@@ -68,10 +66,7 @@ def check_target_dir(target_dir: Path) -> None:
 
 
 def is_project_dir_empty(project_dir: Path) -> bool:
-    """
-    Sprawdza, czy katalog projektu nie istnieje albo jest pusty.
-    Plik pod ścieżką projektu i katalog, którego zawartości nie da się odczytać, kończą się błędem InvalidConfigurationError.
-    """
+    """Sprawdza, czy katalog projektu nie istnieje albo jest pusty."""
     if project_dir.exists(follow_symlinks=False) and not project_dir.is_dir():
         raise InvalidConfigurationError(f"Project path {project_dir} exists but is not a directory")
 
@@ -82,20 +77,14 @@ def is_project_dir_empty(project_dir: Path) -> bool:
 
 
 class Validator:
-    """
-    Tutaj konfiguracja zostaje zwalidowana.
-    Obejmuje:
-    - sprawdzenie, czy porty znormalizowanej konfiguracji nie mają konfliktów
-    - sprawdzenie, czy porty nie są zajęte przez inne procesy
-    - sprawdzenie, czy katalog docelowy istnieje i pozwala na zapis, a katalog projektu nie istnieje albo jest pusty
-    """
+    """Sprawdza porty i katalogi znormalizowanej konfiguracji (6.6)."""
 
     def __init__(self, normalized_config: NormalizedConfig, force: bool):
         self.normalized_config = normalized_config
         self.force = force
 
     def _check_port_conflicts(self) -> None:
-        """Sprawdza, czy porty znormalizowanej konfiguracji nie mają konfliktów."""
+        """Sprawdza, czy dwie części nie mają tego samego portu."""
         ports = self.normalized_config.ports
         duplicated_ports = [str(port) for port, count in Counter(ports.values()).items() if count > 1]
 
@@ -110,7 +99,7 @@ class Validator:
                 raise InvalidConfigurationError(f"Port {port} is not available")
 
     def _check_project_dir(self) -> None:
-        """Sprawdza, czy katalog projektu nie istnieje albo jest pusty. Niepusty katalog bez zgody użytkownika kończy się błędem."""
+        """Nie pozwala zastąpić niepustego katalogu projektu bez zgody użytkownika."""
         project = self.normalized_config.project
         project_dir = project.output_dir / project.name
         logger.debug("Project dir: %s", project_dir)

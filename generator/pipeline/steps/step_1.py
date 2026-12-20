@@ -9,12 +9,12 @@ logger = get_logger(__name__)
 
 
 class Step1:
-    """Zarządza wykonaniem kroku 1: cleanup pozostałości poprzedniego runa i utworzenie pustego katalogu stagingu."""
+    """Krok 1: cleanup poprzedniego runa i pusty katalog stagingu."""
 
     def _create_staging_dir(self, target_dir: Path) -> None:
         """
         Tworzy katalog stagingu.
-        Istniejący katalog oznacza, że cleanup go nie usunął, więc kończy się błędem.
+        Istniejący katalog to błąd, bo cleanup powinien go usunąć.
         """
         try:
             target_dir.mkdir()

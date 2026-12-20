@@ -7,14 +7,11 @@ logger = get_logger(__name__)
 
 class Step14:
     """
-    Zarządza wykonaniem kroku 14: usunięcie katalogu stagingu.
-    Po kroku 13 projekt jest już w katalogu projektu, więc błąd albo przerwanie w tym kroku nie oznacza nieudanej generacji, a staging próbuje wtedy usunąć cleanup uruchomiony przez core.
+    Krok 14: usunięcie katalogu stagingu.
+    Błąd w tym kroku nie psuje generacji, bo projekt jest już na miejscu.
     """
 
     def remove_staging(self) -> None:
-        """
-        Usuwa katalog stagingu razem z projektem i plikiem z metadanymi runa.
-        Błąd systemu plików, np. plik w stagingu otwarty przez inny program, zgłasza jako GeneratorError ze ścieżką stagingu.
-        """
+        """Usuwa katalog stagingu."""
         remove_dir(STAGING_DIR)
         logger.info("Removed staging directory")

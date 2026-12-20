@@ -9,13 +9,12 @@ logger = get_logger(__name__)
 
 
 class Step7:
-    """Zarządza wykonaniem kroku 7: sprawdzenie, czy jednorazowe usługi inicjalizujące zakończyły się kodem 0, a backend osiągnął stan healthy."""
+    """Krok 7: sprawdzenie, czy backend jest healthy, a usługi inicjalizujące skończyły się kodem 0."""
 
     def _wait_for_backend(self) -> None:
         """
-        Czeka, aż usługa backend w projekcie Docker Compose stagingu osiągnie stan healthy.
-        Niczego nie uruchamia ponownie, żeby nie ukryć backendu, który pada przy pierwszym starcie.
-        Backend, który się zakończył, jest unhealthy, nie ma healthchecku albo przekroczył limit czasu, zgłasza jako GeneratorError z przyczyną.
+        Czeka, aż backend będzie healthy.
+        Nie uruchamia go ponownie, żeby nie ukryć błędu przy pierwszym starcie.
         """
         deadline = time.monotonic() + BACKEND_HEALTHY_TIMEOUT_SECONDS
         while True:
@@ -33,9 +32,8 @@ class Step7:
 
     def _check_exit_codes(self) -> None:
         """
-        Sprawdza, czy każda zakończona usługa projektu Docker Compose stagingu ma kod wyjścia 0.
-        Obejmuje wszystkie zakończone usługi, bo template pack nazywa usługi inicjalizujące dowolnie.
-        Inny kod zgłasza jako GeneratorError z nazwą usługi i tym kodem.
+        Sprawdza, czy zakończone usługi mają kod wyjścia 0.
+        Bierze wszystkie, bo template pack nazywa usługi inicjalizujące dowolnie.
         """
         response = run_compose(STAGING_DIR, "ps", "-a", "--status", "exited", "--format", "{{.Service}} {{.ExitCode}}")
         for line in response.splitlines():
@@ -45,8 +43,8 @@ class Step7:
 
     def check_services_health(self) -> None:
         """
-        Czeka na backend w stanie healthy, a potem sprawdza kody wyjścia zakończonych usług.
-        Kolejność ma znaczenie, bo backend startuje dopiero po zakończeniu usług inicjalizujących.
+        Czeka na backend, a potem sprawdza kody wyjścia usług.
+        Kolejność ma znaczenie, bo backend startuje dopiero po usługach inicjalizujących.
         """
         self._wait_for_backend()
         self._check_exit_codes()

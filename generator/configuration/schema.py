@@ -10,7 +10,7 @@ PROJECT_NAME_MAX_LENGTH = 127
 
 
 def _ensure_absolute(path: Path) -> Path:
-    """Odrzuca ścieżki, które nie są bezwzględne w systemie, na którym działa generator."""
+    """Odrzuca ścieżki, które w tym systemie nie są bezwzględne."""
 
     if not path.is_absolute():
         raise ValueError("Path must be absolute")
@@ -23,9 +23,7 @@ OutputDir = Annotated[Path, AfterValidator(_ensure_absolute)]
 
 
 class ProjectConfig(StrictModel):
-    """
-    Sekcja project: nazwa projektu i katalog, w którym projekt powstanie.
-    """
+    """Sekcja project: nazwa projektu i katalog, w którym projekt powstanie."""
 
     name: ProjectName
     output_dir: OutputDir

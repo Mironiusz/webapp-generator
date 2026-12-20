@@ -10,9 +10,8 @@ logger = get_logger(__name__)
 
 def _describe_failure(stdout: str, stderr: str) -> str:
     """
-    Składa opis błędu nieudanej komendy ze stderr i z ostatnich linii stdout.
-    Stdout jest potrzebny, bo to tam Docker wypisuje wyjście nieudanego kroku builda.
-    Pusty strumień pomija.
+    Składa opis błędu ze stderr i końcówki stdout.
+    Stdout jest potrzebny, bo tam Docker wypisuje nieudany krok builda.
     """
     stdout_tail = "\n".join(stdout.strip().splitlines()[-COMMAND_ERROR_STDOUT_LINES:])
     return "\n".join(output for output in (stderr.strip(), stdout_tail) if output)
@@ -20,11 +19,8 @@ def _describe_failure(stdout: str, stderr: str) -> str:
 
 def run_command(command: Sequence[str]) -> str:
     """
-    Uruchamia komendę narzędzia, przechwytuje jej wyjście i zwraca stdout.
-    Wyjście dekoduje w UTF-8 z zamianą niepoprawnych bajtów, bo komunikaty systemowe na Windowsie bywają w stronie kodowej konsoli.
-    Brak narzędzia zgłasza jako GeneratorError z jego nazwą, a niezerowy kod wyjścia jako GeneratorError z komendą, stderr i końcówką stdout.
-    Pełne wyjście nieudanej komendy loguje na poziomie debug.
-    Przerwania przez użytkownika nie łapie, bo core i cleanup potrzebują po nim innego zachowania.
+    Uruchamia komendę i zwraca jej stdout.
+    Windows nie zawsze pisze w UTF-8, stąd zamiana niepoprawnych bajtów.
     """
     try:
         result = subprocess.run(command, capture_output=True, check=True, encoding="utf-8", errors="replace")

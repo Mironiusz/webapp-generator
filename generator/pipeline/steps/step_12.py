@@ -11,21 +11,13 @@ logger = get_logger(__name__)
 
 
 class Step12:
-    """
-    Zarządza wykonaniem kroku 12: zapis ścieżki kopii tymczasowej w stagingu i kopia projektu do katalogu tymczasowego w katalogu docelowym.
-    Ścieżka kopii trafia do stagingu przed kopiowaniem, żeby cleanup usunął częściową kopię także po zabiciu procesu.
-    Katalog tymczasowy dostaje nazwę, której nie ma jeszcze w katalogu docelowym.
-    Do kopii trafia cały staging poza plikiem z metadanymi runa.
-    """
+    """Krok 12: kopia projektu do katalogu tymczasowego w katalogu docelowym."""
 
     def __init__(self, project_dir: Path):
         self.project_dir = project_dir
 
     def _create_temp_dir(self) -> Path:
-        """
-        Tworzy w katalogu docelowym pusty katalog tymczasowy o losowej nazwie i zwraca jego ścieżkę.
-        Błąd systemu plików, np. istniejący katalog o tej nazwie albo brak uprawnień, zgłasza jako GeneratorError ze ścieżką katalogu.
-        """
+        """Tworzy w katalogu docelowym katalog tymczasowy o losowej nazwie."""
         temp_name = secrets.token_urlsafe(32)
         temp_dir_path = self.project_dir.parent / temp_name
         try:
@@ -37,8 +29,8 @@ class Step12:
 
     def _ignore_metadata_file(self, dir_path: str, names: list[str]) -> list[str]:
         """
-        Zwraca nazwy plików, które kopia ma pominąć w danym katalogu stagingu.
-        Pomija tylko plik z metadanymi runa w roocie stagingu, bo plik o tej nazwie w podkatalogu należy do projektu.
+        Pomija w kopii plik z metadanymi runa.
+        Tylko ten z roota stagingu, bo plik o tej nazwie w podkatalogu należy do projektu.
         """
         if Path(dir_path) == STAGING_DIR and STAGING_METADATA_FILE_NAME in names:
             return [STAGING_METADATA_FILE_NAME]
@@ -46,10 +38,7 @@ class Step12:
         return []
 
     def _copy_staging(self, temp_dir: Path) -> None:
-        """
-        Kopiuje cały staging do katalogu tymczasowego poza plikiem z metadanymi runa.
-        Błąd systemu plików, np. brak miejsca na dysku, zgłasza jako GeneratorError ze ścieżką katalogu tymczasowego.
-        """
+        """Kopiuje staging bez pliku z metadanymi runa."""
         try:
             shutil.copytree(STAGING_DIR, temp_dir, dirs_exist_ok=True, ignore=self._ignore_metadata_file)
         except OSError as e:
@@ -57,8 +46,8 @@ class Step12:
 
     def copy_project_to_temp(self) -> None:
         """
-        Tworzy katalog tymczasowy, zapisuje jego ścieżkę w metadanych runa i kopiuje do niego staging.
-        Ścieżka trafia do metadanych dopiero po utworzeniu katalogu, żeby cleanup nigdy nie usunął katalogu, którego nie utworzył ten run.
+        Kopiuje staging do katalogu tymczasowego.
+        Ścieżkę zapisuje dopiero po jego utworzeniu, inaczej cleanup mógłby usunąć cudzy katalog.
         """
         temp_dir_path = self._create_temp_dir()
         create_metadata(STAGING_DIR, temp_dir_path)

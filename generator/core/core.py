@@ -19,21 +19,17 @@ logger = get_logger(__name__)
 
 
 class Core:
+    """Prowadzi generację od wczytania konfiguracji do finalizacji albo cleanupu (6.1)."""
+
     available_packs: dict[str, TemplatePack]
 
     def __init__(self, config_path: Path | None, force: bool) -> None:
-        """
-        Tworzy Core.
-        """
         self.config_path = config_path
         self.force = force
         logger.info("Core created")
 
     def _load_available_packs(self) -> dict[str, TemplatePack]:
-        """
-        Wczytuje manifesty dostępnych template packów.
-        Zwraca słownik nazwa packa -> wczytany manifest.
-        """
+        """Wczytuje dostępne template packi razem z manifestami."""
 
         resolver = Resolver()
         template_packs = resolver.get_template_packs()
@@ -41,10 +37,7 @@ class Core:
         return template_packs
 
     def _get_config(self) -> ConfigFile:
-        """
-        Zwraca konfigurację z pliku podanego w argumentach, a bez pliku z kreatora, który zbiera też zgodę na zastąpienie katalogu projektu.
-        Sprawdza też, czy wskazane w niej template packi istnieją i mają właściwy typ (6.4).
-        """
+        """Bierze konfigurację z pliku albo z kreatora i sprawdza wybrane template packi (6.4)."""
 
         if self.config_path is None:
             answers = Wizard(self.available_packs, self.force).get_answers()
@@ -73,7 +66,7 @@ class Core:
         return config_file
 
     def _normalize_config(self, config_file: ConfigFile) -> NormalizedConfig:
-        """Spełnia 6.5"""
+        """Uzupełnia konfigurację portami i sekretami z manifestów (6.5)."""
         frontend_manifest = self.available_packs[config_file.frontend].manifest
         backend_manifest = self.available_packs[config_file.backend].manifest
 
@@ -85,7 +78,7 @@ class Core:
         return normalized_config
 
     def _validate_config(self, config: NormalizedConfig) -> NormalizedConfig:
-        """Spełnia 6.6"""
+        """Sprawdza, czy z konfiguracji da się bezpiecznie wygenerować projekt (6.6)."""
         validator = Validator(config, self.force)
         validator.run_validation()
 
@@ -94,7 +87,7 @@ class Core:
         return config
 
     def _create_generation_plan(self, config: NormalizedConfig) -> GenerationPlan:
-        """Tworzy plan generacji"""
+        """Tworzy plan generacji."""
         planner = Planner(config, self.available_packs)
         generation_plan = planner.create_generation_plan()
         logger.info("Generation plan created")
@@ -103,8 +96,8 @@ class Core:
 
     def _run_cleanup_after_failure(self) -> str | None:
         """
-        Uruchamia cleanup po błędzie albo przerwaniu kroku i zwraca opis jego niepowodzenia albo None, jeśli cleanup się udał.
-        Nie przepuszcza żadnego wyjątku, bo niepowodzenie cleanupu nie może przykryć pierwotnego błędu (6.10), a przerwanie kończy cleanup bez blokowania (8.4).
+        Uruchamia cleanup i zwraca opis jego błędu albo None.
+        Nie rzuca wyjątków, żeby nie przykryć pierwotnego błędu (6.10).
         """
         try:
             Cleanup(STAGING_DIR).run_cleanup()
@@ -118,9 +111,8 @@ class Core:
 
     def _run_pipeline(self, generation_plan: GenerationPlan) -> None:
         """
-        Wykonuje po kolei kroki pipeline'u.
-        Po błędzie albo przerwaniu kroku uruchamia cleanup całego runa i przepuszcza pierwotny wyjątek, a nieudany cleanup dopisuje do niego jako notatkę.
-        Wyjątkiem jest krok 14, bo po kroku 13 projekt jest już w katalogu projektu, więc generacja jest udana mimo błędu.
+        Wykonuje kroki pipeline'u, a po błędzie uruchamia cleanup.
+        Błąd w kroku 14 nie psuje generacji, bo projekt jest już na miejscu.
         """
         pipeline = Pipeline(generation_plan)
         try:
@@ -148,6 +140,7 @@ class Core:
         logger.info("[mock] Stats shown")
 
     def run_generator(self) -> None:
+        """Wykonuje po kolei wszystkie etapy generacji (3.1)."""
         self.available_packs = self._load_available_packs()
         config = self._get_config()
         config = self._normalize_config(config)

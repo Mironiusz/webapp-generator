@@ -6,13 +6,9 @@ logger = get_logger(__name__)
 
 
 class Step5:
-    """Zarządza wykonaniem kroku 5: zbudowanie obrazów przez Docker Compose."""
+    """Krok 5: budowanie obrazów przez Docker Compose."""
 
     def build_images(self) -> None:
-        """
-        Buduje obrazy usług potrzebnych do uruchomienia projektu Docker Compose stagingu.
-        Obrazy testowe pomija.
-        Błąd Docker Compose, np. nieudany build, zgłasza jako GeneratorError z przyczyną.
-        """
+        """Buduje obrazy projektu, bez testowych."""
         build_images(STAGING_DIR)
         logger.info("Built images for project")

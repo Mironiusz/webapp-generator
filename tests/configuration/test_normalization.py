@@ -111,6 +111,26 @@ def test_run_normalization_ignores_not_required_envs(config_data, frontend_manif
     assert env_name in warnings[0]
 
 
+@pytest.mark.parametrize("database_envs", [{}, {SHARED_SECRET_NAME: "user-postgres-password-0123456789"}])
+def test_run_normalization_ignores_secret_given_in_part_that_does_not_require_it(config_data, frontend_manifest_data, backend_db_manifest_data, caplog, database_envs):
+    """
+    Sprawdza, czy sekret podany w części, która go nie wymaga, jest pomijany z ostrzeżeniem i nie wpływa na część, która go wymaga (arch 10.7).
+    Parametryzacja: database bez podanej wartości, database z inną wartością, która ma zostać bez błędu o różnych wartościach sekretu.
+    """
+    ignored_password = "ignored-postgres-password-0123456"
+    envs = {"frontend": {SHARED_SECRET_NAME: ignored_password}, "database": database_envs}
+
+    normalized_config = normalize_config({**config_data, "envs": envs}, frontend_manifest_data, backend_db_manifest_data)
+    normalized_envs = get_secret_values(normalized_config.envs)
+    warnings = [record.getMessage() for record in caplog.records if record.levelno == logging.WARNING]
+
+    assert SHARED_SECRET_NAME not in normalized_envs["frontend"]
+    assert normalized_envs["database"][SHARED_SECRET_NAME] != ignored_password
+    assert database_envs.items() <= normalized_envs["database"].items()
+    assert len(warnings) == 1
+    assert "frontend" in warnings[0]
+
+
 def test_run_normalization_keeps_structure_and_draws_new_secrets_per_run(config_data, frontend_manifest_data, backend_db_manifest_data):
     """Sprawdza, czy dwie normalizacje tej samej konfiguracji dają te same porty i nazwy zmiennych, ale różne wylosowane sekrety (arch 2.22, 2.24)."""
     first_config = normalize_config(config_data, frontend_manifest_data, backend_db_manifest_data)

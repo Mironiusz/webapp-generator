@@ -11,7 +11,7 @@ logger = get_logger(__name__)
 
 
 class Step2:
-    """Zarządza wykonaniem kroku 2: skopiowanie wszystkich plików całościowych z template packów do stagingu."""
+    """Krok 2: kopiowanie plików całościowych do stagingu."""
 
     def __init__(self, full_files: Mapping[ProjectPart, SourceFiles]):
         self.full_files = full_files

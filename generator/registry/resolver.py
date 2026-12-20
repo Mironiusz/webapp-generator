@@ -36,14 +36,14 @@ class Resolver:
         return pack_dirs
 
     def _get_missing_parts(self, template_dir: Path, manifest: Manifest) -> list[ProjectPart]:
-        """Zwraca części projektu z manifestu, które nie mają swojego katalogu w katalogu template."""
+        """Zwraca części z manifestu, które nie mają swojego katalogu w template."""
 
         return [part for part in manifest.ports if not (template_dir / part).is_dir()]
 
     def get_template_packs(self) -> dict[str, TemplatePack]:
         """
-        Zwraca słownik nazwa packa -> wczytany manifest wraz z nazwą packa i ścieżką do katalogu /template, który jest w packu.
-        Pack bez katalogu template, contributions, pliku contributions/docker-compose.yml albo katalogu którejś z części z manifestu, a także pack z niepoprawnym manifestem, przerywa tworzenie rejestru błędem InvalidTemplatePackError.
+        Zwraca słownik nazwa packa -> template pack.
+        Jeden niepoprawny pack przerywa tworzenie całego rejestru.
         """
         template_packs: dict[str, TemplatePack] = {}
         loader = Loader()

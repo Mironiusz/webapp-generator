@@ -23,9 +23,8 @@ EXCLUDED_FULL_FILES = {Path(COMPOSE_FILE_NAME)}
 
 class Planner:
     """
-    Tutaj powstaje plan generacji.
-    Planner przekłada język konfiguracji na docelowy plan wykonania, używający już konkretnych zasobów.
-    Ta sama znormalizowana konfiguracja i te same template packi dają zawsze ten sam plan.
+    Przekłada znormalizowaną konfigurację na plan generacji.
+    Ta sama konfiguracja i te same template packi dają zawsze ten sam plan.
     """
 
     def __init__(self, config: NormalizedConfig, available_packs: dict[str, TemplatePack]) -> None:
@@ -33,10 +32,7 @@ class Planner:
         self.available_packs = available_packs
 
     def _execute_command(self, target_dir: Path, command_args: tuple[str, ...], project_part: ProjectPart | None = None) -> set[Path]:
-        """
-        Uruchamia komendę gita w podanym katalogu i zwraca zbiór plików, które wypisała, a z podaną częścią tylko pliki z jej katalogu.
-        Błędy run_command, np. brak gita albo katalog poza repozytorium gita, zgłasza jako GitError.
-        """
+        """Uruchamia gita w podanym katalogu i zwraca pliki, które wypisał."""
         pathspec = [str(project_part)] if project_part is not None else []
         command = ["git", "-C", str(target_dir), *command_args, "--", *pathspec]
 
@@ -48,14 +44,7 @@ class Planner:
         return {Path(path) for path in output.split("\0") if path}
 
     def _list_files(self, target_dir: Path, excluded: set[Path] | None = None, project_part: ProjectPart | None = None) -> list[Path]:
-        """
-        Wywołuje dwie komendy:
-        - wypisującą pliki obserwowane przez gita dla odpowiednich części projektu
-        - wypisującą tylko usunięte pliki obserwowane przez gita dla odpowiednich części projektu
-        Następnie tworzy zbiór plików w podanym katalogu wypisaną przez pierwszą komendę i odejmuje
-        od niego zbiór plików wypisanych przez drugą komendę oraz zbiór plików wyłączonych z kopiowania.
-        Zwraca ostateczną listę plików ze zbioru.
-        """
+        """Zwraca posortowane pliki, których git nie ignoruje, bez usuniętych z dysku."""
         excluded_files = {project_part / file for file in excluded} if excluded is not None and project_part is not None else set()
         files_to_keep = self._execute_command(target_dir, GIT_LIST_FILES_ARGS, project_part)
         files_to_exclude = self._execute_command(target_dir, GIT_LIST_DELETED_FILES_ARGS, project_part)
@@ -64,10 +53,8 @@ class Planner:
 
     def _get_full_files(self) -> Mapping[ProjectPart, SourceFiles]:
         """
-        Zbiera pliki całościowe wybranych template packów razem z katalogiem template, z którego pochodzi każda część.
-        Plikami całościowymi są pliki z katalogów części, które git śledzi, oraz nowe pliki, których git nie ignoruje, bez plików usuniętych z dysku.
-        Katalogiem części jest katalog template packa, który jest jej właścicielem, więc część database pochodzi z packa backend-db.
-        Lista jest posortowana, żeby plan był zawsze taki sam.
+        Zbiera pliki całościowe każdej części projektu (11.4).
+        docker-compose.yml części pomija, bo służy tylko do pracy nad packiem.
         """
         project_parts_path: dict[ProjectPart, Path] = {}
         project_parts_path[ProjectPart.FRONTEND] = self.available_packs[self.config.frontend].path
@@ -83,9 +70,8 @@ class Planner:
 
     def _get_contribution_files(self) -> Mapping[TemplatePackType, SourceFiles]:
         """
-        Zbiera contributions wybranych template packów, z których powstają pliki składane w roocie projektu, razem z katalogiem contributions każdego packa.
-        Plik, który nie jest żadnym z plików składanych, kończy planowanie błędem InvalidTemplatePackError z nazwą packa.
-        Nazwy są porównywane jako tekst, bo na Windowsie Path("readme.md") jest równe Path("README.md").
+        Zbiera contributions wybranych template packów.
+        Nazwy porównuje jako tekst, bo na Windowsie Path nie rozróżnia wielkości liter.
         """
         template_packs: dict[TemplatePackType, TemplatePack] = {}
         template_packs[TemplatePackType.FRONTEND] = self.available_packs[self.config.frontend]

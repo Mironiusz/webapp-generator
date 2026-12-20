@@ -54,12 +54,12 @@ README_OUTRO = """## Testy
 
 Testy działają w kontenerach Dockera, więc nie wymagają instalowania zależności projektu na komputerze. Każdą komendę wywołuje się w katalogu podanej części.
 
-| Komenda                 | Katalog    | Co robi                                                              |
-| ----------------------- | ---------- | -------------------------------------------------------------------- |
-| `make test`             | `frontend` | uruchamia testy frontendu                                            |
-| `make test`             | `backend`  | uruchamia testy backendu                                             |
-| `make test-integration` | `frontend` | sprawdza, czy klient HTTP frontendu rozumie odpowiedzi backendu      |
-| `make happy-path`       | `frontend` | rejestruje użytkownika, loguje go i pobiera jego dane przez frontend |
+| Komenda                 | Katalog    | Co robi                                                                       |
+| ----------------------- | ---------- | ----------------------------------------------------------------------------- |
+| `make test`             | `frontend` | uruchamia testy frontendu                                                     |
+| `make test`             | `backend`  | uruchamia testy backendu                                                      |
+| `make test-integration` | `frontend` | sprawdza, czy klient HTTP frontendu rozumie odpowiedzi backendu               |
+| `make happy-path`       | `frontend` | rejestruje użytkownika, loguje go i pobiera jego dane klientem HTTP frontendu |
 
 Testy integracyjne i happy path działają na uruchomionym projekcie, więc przed nimi uruchom `docker compose up -d --build`. Zakładają w bazie konta testowe z adresami w domenie `example.com`.
 """

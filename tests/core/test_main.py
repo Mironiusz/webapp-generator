@@ -5,6 +5,7 @@ import pytest
 
 from generator.common.errors import CleanupError, GeneratorError, InvalidConfigurationError
 from generator.core.core import Core
+from generator.settings.config import CONSOLE_LOG_LEVEL, FILE_LOG_LEVEL
 from tests.core.helpers import CLEANUP_FAILURES, CONFIG_PATH, LAST_STEP, LOCKED_STAGING_REASON, PROJECT_TESTS_STEP
 
 pytestmark = pytest.mark.usefixtures("stubbed_stages", "fake_pipeline", "fake_cleanup")
@@ -90,6 +91,7 @@ def test_main_shows_interruption_message(run_main, fake_pipeline, caplog):
 
 def test_main_shows_internal_error_message_and_logs_stack_trace(run_main, fake_pipeline, caplog):
     """Sprawdza, czy po błędzie nieprzewidzianym użytkownik dostaje komunikat o błędzie wewnętrznym, a do logu trafia pełny ślad stosu (arch 6.10)."""
+    caplog.set_level(FILE_LOG_LEVEL)
     error = RuntimeError("Unexpected error in step")
     fake_pipeline.fail_on(PROJECT_TESTS_STEP, error)
 
@@ -97,6 +99,16 @@ def test_main_shows_internal_error_message_and_logs_stack_trace(run_main, fake_p
 
     assert any("internal error" in record.getMessage().lower() for record in caplog.records if record.levelno == logging.ERROR)
     assert any(record.exc_info is not None and record.exc_info[1] is error for record in caplog.records)
+
+
+def test_main_does_not_show_stack_trace_of_internal_error_in_console(run_main, fake_pipeline, caplog):
+    """Sprawdza, czy ślad stosu błędu nieprzewidzianego ma poziom niższy niż konsola, więc trafia tylko do pliku logu (arch 6.10)."""
+    caplog.set_level(FILE_LOG_LEVEL)
+    fake_pipeline.fail_on(PROJECT_TESTS_STEP, RuntimeError("Unexpected error in step"))
+
+    run_main()
+
+    assert [record.levelname for record in caplog.records if record.exc_info is not None and record.levelno >= CONSOLE_LOG_LEVEL] == []
 
 
 def test_main_warns_that_staging_was_not_removed_when_cleanup_fails_after_last_step(run_main, fake_pipeline, fake_cleanup, caplog):
