@@ -1,0 +1,81 @@
+x-database: &database
+    image: postgres:18.7-trixie
+    command: ["postgres", "-c", "log_error_verbosity=terse", "-c", "log_min_error_statement=panic"]
+    healthcheck:
+        test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "app", "-d", "app"]
+        interval: 10s
+        timeout: 3s
+        retries: 3
+        start_period: 30s
+        start_interval: 1s
+
+x-backend-runtime: &backend-runtime
+    build:
+        context: ./backend
+        target: runtime
+    env_file:
+        - backend/.env
+        - backend/.env.local
+    environment:
+        POSTGRES_HOST: database
+        POSTGRES_PORT: 5432
+
+services:
+    database:
+        <<: *database
+        env_file:
+            - database/.env
+        environment:
+            POSTGRES_USER: app
+            POSTGRES_DB: app
+        ports:
+            - "127.0.0.1:${DATABASE_PORT:?DATABASE_PORT is not set in the root .env}:5432"
+        volumes:
+            - database-data:/var/lib/postgresql
+
+    migrate:
+        <<: *backend-runtime
+        command: ["python", "manage.py", "migrate"]
+        depends_on:
+            database:
+                condition: service_healthy
+
+    backend:
+        <<: *backend-runtime
+        depends_on:
+            migrate:
+                condition: service_completed_successfully
+        dns_opt:
+            - timeout:1
+            - attempts:1
+        ports:
+            - "127.0.0.1:${BACKEND_PORT:?BACKEND_PORT is not set in the root .env}:8000"
+        healthcheck:
+            test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=4)"]
+            interval: 10s
+            timeout: 5s
+            retries: 3
+            start_period: 15s
+            start_interval: 1s
+
+    database-test:
+        <<: *database
+        environment:
+            POSTGRES_USER: app
+            POSTGRES_DB: app
+            POSTGRES_PASSWORD: test-password-for-pytest-only-0123456789
+        tmpfs:
+            - /var/lib/postgresql
+        profiles: ["test"]
+
+    backend-test:
+        build:
+            context: ./backend
+            target: test
+        depends_on:
+            database-test:
+                condition: service_healthy
+        profiles: ["test"]
+
+volumes:
+    database-data:

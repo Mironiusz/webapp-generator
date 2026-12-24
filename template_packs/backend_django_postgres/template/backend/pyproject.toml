@@ -1,0 +1,143 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "backend"
+version = "0.0.1"
+requires-python = ">=3.13"
+dependencies = [
+    "Django==6.1.4",
+    "django-cors-headers==4.9.0",
+    "djangorestframework==3.18.3",
+    "gunicorn==27.0.1",
+    "psycopg[binary]==3.3.11",
+    "pydantic==2.14.4",
+    "pydantic-settings==2.16.4",
+    "PyJWT==2.15.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "bandit==1.9.4",
+    "deptry==0.25.1",
+    "django-stubs==6.1.3",
+    "djangorestframework-stubs==3.18.2",
+    "mypy==2.5.0",
+    "pip-audit==2.10.1",
+    "pytest==9.2.0",
+    "pytest-cov==7.1.0",
+    "pytest-django==4.14.0",
+    "ruff==0.17.8",
+    "vulture==2.16",
+]
+
+[tool.setuptools]
+py-modules = []
+
+[tool.ruff]
+target-version = "py313"
+line-length = 200
+src = ["."]
+cache-dir = ".cache/ruff"
+exclude = [
+    ".venv",
+    "venv",
+    ".git",
+    ".cache",
+    "__pycache__",
+    "build",
+    "dist",
+]
+extend-exclude = ["*.md"]
+force-exclude = true
+
+[tool.ruff.lint]
+select = [
+    "E4",
+    "E501",
+    "E7",
+    "E9",
+    "F",
+    "I",
+    "B",
+    "UP",
+    "SIM",
+    "C4",
+    "C90",
+    "A",
+    "N",
+    "RUF",
+    "G",
+    "ARG",
+    "ASYNC",
+    "DTZ",
+    "DJ",
+]
+fixable = ["ALL"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.per-file-ignores]
+"**/migrations/*.py" = ["RUF012"]
+"api/error_handlers.py" = ["ARG001"]
+"tests/**" = ["ARG001"]
+"tests/settings.py" = ["E402", "F403"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "lf"
+skip-magic-trailing-comma = false
+docstring-code-format = true
+
+[tool.mypy]
+files = ["."]
+exclude = ["^\\.?venv/", "^build/", "^dist/"]
+mypy_path = "."
+explicit_package_bases = true
+namespace_packages = true
+cache_dir = ".cache/mypy"
+plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main", "pydantic.mypy"]
+strict = true
+
+[tool.django-stubs]
+django_settings_module = "tests.settings"
+
+[tool.vulture]
+paths = ["."]
+exclude = ["tests/", "migrations/", "venv/", "build/", "dist/"]
+ignore_names = [
+    "ALLOWED_HOSTS", "AUTHENTICATION_BACKENDS", "AUTH_USER_MODEL", "CORS_*", "DATABASES", "DEBUG", "INSTALLED_APPS", "LOGGING", "MIDDLEWARE", "REST_FRAMEWORK", "ROOT_URLCONF", "TIME_ZONE", "WSGI_APPLICATION",
+    "*Config", "DatabaseSafeFormatter", "application", "model_config", "name",
+    "exception", "handle_api_error", "handle_bad_request", "handle_not_found", "handle_server_error", "handler400", "handler404", "handler500", "urlpatterns",
+    "*_classes", "cls", "delete", "get", "patch", "post", "put",
+    "AccessTokenAuthentication", "SafeJSONParser", "authenticate_header", "default_detail", "parse",
+    "Meta", "access_token", "fields", "token_type",
+    "USERNAME_FIELD", "created_at", "last_login", "updated_at",
+]
+
+[tool.deptry]
+optional_dependencies_dev_groups = ["dev"]
+
+[tool.deptry.per_rule_ignores]
+DEP002 = ["django-cors-headers", "gunicorn"]
+
+[tool.bandit]
+exclude_dirs = ["tests", "venv", ".venv", ".cache", "build", "dist"]
+
+[tool.coverage.run]
+data_file = ".cache/coverage"
+source = ["."]
+omit = ["tests/*", "*/migrations/*", "manage.py"]
+branch = true
+
+[tool.pytest.ini_options]
+addopts = "-ra -q"
+testpaths = ["tests"]
+pythonpath = ["."]
+cache_dir = ".cache/pytest"
+filterwarnings = ["error"]
+DJANGO_SETTINGS_MODULE = "tests.settings"
+django_debug_mode = "keep"

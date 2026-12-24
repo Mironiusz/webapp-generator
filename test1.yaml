@@ -1,10 +1,11 @@
 version: 1
 project:
   name: test1
-  output_dir: C:\wju\MyProjects
+  output_dir: C:\wju\MyProjects\test1
 frontend: frontend_nuxt
-backend: backend_fastapi_sqlite
+backend: backend_django_postgres
 ports:
   frontend: 3000
   backend: 8000
+  database: 5432
 envs: {}

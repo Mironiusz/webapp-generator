@@ -3,17 +3,17 @@ type: "backend-db"
 version: "0.0.1"
 framework:
   name: "Django"
-  version: "6.1.2"
+  version: "6.1.4"
 language:
   name: "Python"
   version: "3.13"
 database:
   engine: "PostgreSQL"
-  version: "18.6"
+  version: "18.7"
 stability: "alpha"
 ports:
   backend: 8000
   database: 5432
 required_envs:
-  backend: ["DJANGO_SECRET_KEY"]
+  backend: ["DJANGO_SECRET_KEY", "POSTGRES_PASSWORD"]
   database: ["POSTGRES_PASSWORD"]

@@ -119,27 +119,27 @@ Te pliki pozwolą mi łatwiej układać sobie pracę krok po kroku i dzielić j�
 
 #### Fundament
 
-- [ ] Struktura aplikacji Django
-- [ ] Konfiguracja z plików env z walidacją i ochroną sekretów
-- [ ] Narzędzia jakości i makefile
-- [ ] Baza PostgreSQL, model użytkownika i migracje
+- [x] Struktura aplikacji Django
+- [x] Konfiguracja z plików env z walidacją i ochroną sekretów
+- [x] Narzędzia jakości i makefile
+- [x] Baza PostgreSQL, model użytkownika i migracje
 
 #### Kontrakt HTTP API
 
-- [ ] Endpointy health ze sprawdzaniem bazy i migracji
-- [ ] Rejestracja, logowanie tokenem JWT i pobranie aktualnego użytkownika
-- [ ] Obsługa błędów zgodna z formatem kontraktu
+- [x] Endpointy health ze sprawdzaniem bazy i migracji
+- [x] Rejestracja, logowanie tokenem JWT i pobranie aktualnego użytkownika
+- [x] Obsługa błędów zgodna z formatem kontraktu
 
 #### Testy
 
-- [ ] Testy jednostkowe i integracyjne backend-db
-- [ ] Testy integracyjne endpointów rejestracji, logowania i pobrania użytkownika
+- [x] Testy jednostkowe i integracyjne backend-db
+- [x] Testy integracyjne endpointów rejestracji, logowania i pobrania użytkownika
 
 #### Uruchomienie i forma template packa
 
-- [ ] Docker Compose z usługą bazy, migracjami i healthcheckiem
-- [ ] README z instrukcją uruchomienia
-- [ ] Manifest i wkład packa do wspólnych plików projektu
+- [x] Docker Compose z usługą bazy, migracjami i healthcheckiem
+- [x] README z instrukcją uruchomienia
+- [x] Manifest i wkład packa do wspólnych plików projektu
 
 ### 5. Ukończenie generatora
 
@@ -205,3 +205,8 @@ Te pliki pozwolą mi łatwiej układać sobie pracę krok po kroku i dzielić j�
 - [ ] zrobienie wszystkiego co konieczne przed złożeniem pracy
 
 ### 7. Template pack reacta
+
+### 8. Odłożone
+
+- [ ] Pack FastAPI: body z bajtami spoza UTF-8 albo zbyt zagnieżdżonym JSON-em daje 400 z detail Invalid request data zamiast There was an error parsing the body (KA-API-14)
+- [ ] Pack FastAPI: odpowiedź 500 ma nagłówek CORS, więc użytkownik widzi błąd serwera, a nie brak połączenia (P-46 z inicjatywy nuxt_template_pack_base)
