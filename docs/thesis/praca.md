@@ -660,6 +660,40 @@ Pipeline jest stałą listą kroków wykonywanych po kolei. Plan generacji nie z
 
 ## Wykaz symboli i skrótów
 
+**AI** (Artificial Intelligence) - sztuczna inteligencja
+
+**API** (Application Programming Interface) - interfejs programistyczny aplikacji
+
+**CI/CD** (Continuous Integration / Continuous Delivery) - ciągła integracja i ciągłe dostarczanie
+
+**CLI** (Command Line Interface) - interfejs wiersza poleceń
+
+**CORS** (Cross-Origin Resource Sharing) - mechanizm udostępniania zasobów między różnymi domenami
+
+**DRY** (Don't Repeat Yourself) - zasada unikania powtórzeń w kodzie
+
+**HTTP** (Hypertext Transfer Protocol) - protokół komunikacji między klientem a serwerem
+
+**JSON** (JavaScript Object Notation) - tekstowy format wymiany danych
+
+**JWT** (JSON Web Token) - podpisany token używany do uwierzytelniania
+
+**MFA** (Multi-Factor Authentication) - uwierzytelnianie wieloskładnikowe
+
+**ORM** (Object-Relational Mapping) - mapowanie obiektowo-relacyjne
+
+**PRD** (Product Requirements Document) - dokument wymagań produktu
+
+**REST** (Representational State Transfer) - styl architektury API opartego na HTTP
+
+**SOLID** (Single responsibility, Open/closed, Liskov substitution, Interface segregation, Dependency inversion) - pięć zasad projektowania obiektowego
+
+**SSO** (Single Sign-On) - logowanie jednokrotne
+
+**TLS** (Transport Layer Security) - protokół szyfrowania połączeń sieciowych
+
+**YAML** (YAML Ain't Markup Language) - tekstowy format plików konfiguracyjnych
+
 ## Załącznik A. Deklaracja wykorzystania narzędzi generatywnej sztucznej inteligencji
 
 Oświadczam, że podczas realizacji pracy dyplomowej korzystałem z narzędzi generatywnej sztucznej inteligencji wyłącznie w zakresie określonym poniżej. Wszystkie treści wytworzone przez narzędzia generatywnej sztucznej inteligencji zostały przeze mnie zweryfikowane i poddane krytycznej ocenie. Ponoszę odpowiedzialność za treść przedłożonego dokumentu.

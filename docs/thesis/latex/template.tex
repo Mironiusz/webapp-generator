@@ -99,7 +99,13 @@ $body$
 \clearpage
 \acronymlist
 
+\begingroup
+\setlength{\leftskip}{17mm}
+\setlength{\parindent}{-17mm}
+\setlength{\parskip}{1mm}
+\renewcommand{\textbf}[1]{\makebox[17mm][l]{\bfseries #1}\ignorespaces}
 $acronyms$
+\par\endgroup
 
 \clearpage
 \listoffigurestoc
