@@ -102,13 +102,99 @@ Niedeterministyczność, którą w motywacji wymieniłem jako wadę generatywnej
 
 ### 2.1 Kreatory frameworków
 
+Najbardziej podstawowymi narzędziami do stawiania nowego projektu są kreatory frameworków, takie jak create-vite, create-nuxt czy django-admin startproject. Wszystkie one dają oficjalny, aktualny i natywny punkt startowy jednej technologii. Nie dają za to połączenia dwóch niezależnych technologii ani sprawdzenia, czy utworzony wynik działa. Są najprostszym sposobem na wejście w nową dla programisty technologię lub szybkie postawienie demo projektu, ale połączenie z drugą częścią aplikacji, logowanie JWT, testy i Dockerfile trzeba dopisać samemu.
+
+#### create-vite
+
+To oficjalny kreator projektów Vite. Ma szablony vanilla, vue, react, preact, lit, svelte, solid i qwik, każdy w wersji TypeScript i JavaScript. Dokumentacja sama opisuje go jako narzędzie do szybkiego startu z podstawowego szablonu [@vite-guide]. Generowany projekt jest niewielkim demo technologicznym z podstawowymi zależnościami [@vite-repo]. Zwykle przy tworzeniu swojego projektu trzeba i tak całe to demo usunąć i zacząć pisanie większości modułów od nowa.
+
+#### create-nuxt
+
+To oficjalny kreator projektów Nuxt. Pozwala wybrać szablon, moduły i menedżer pakietów oraz instaluje zależności [@nuxt-init]. Domyślny szablon jest pobierany z repozytorium nuxt/starter i ma tylko jeden komponent `app.vue`, bez stron, testów i Dockerfile [@nuxt-starter]. Wersję Nuxta można potem podnieść komendą `nuxt upgrade` [@nuxt-upgrade].
+
+#### django-admin startproject
+
+To oficjalny kreator projektu Django z włączonymi admin, auth i sessions. Tworzy `manage.py` i pakiet projektu z `settings.py`, `urls.py`, `asgi.py` i `wsgi.py`. W `settings.py` domyślnie ustawione są SQLite i tryb debugowania. Nie ma REST API, JWT ani Dockera [@django-repo].
+
 ### 2.2 Silniki szablonów
+
+Szablon ma dwie części: statyczną, która trafia do kodu bez zmian, oraz dynamiczną z metakodem, którą silnik wylicza na podstawie danych wejściowych [@syriani2018]. W Cookiecutterze i Copierze występują pliki ze znacznikami Jinja, których nie da się uruchomić przed wyrenderowaniem.
+
+Wszystkie silniki szablonów zapewniają mechanizm generacji - można wybrać dowolną technologię i parametry, by wygenerować projekt. Żaden z nich nie daje jednak gotowej treści, więc trzeba jej szukać w innych repozytoriach lub paczkach. To, czy frontend i backend ze sobą współpracują, zależy od autora szablonu. Żaden z nich nie sprawdza też sam, czy projekt działa - testy musi dopisać autor szablonu.
+
+#### Cookiecutter
+
+Jest napisany w Pythonie, a w szablonach używa znaczników Jinja. Znaczniki są podmieniane na odpowiedzi użytkownika, a pytania i wartości domyślne są zapisane w pliku JSON. Szablony (całe repozytoria z częścią statyczną i dynamiczną) można wziąć z repozytorium Git lub Mercurial, katalogu albo pliku ZIP [@cookiecutter-overview]. Własny kod można podpiąć w trzech hookach: przed pytaniami, przed generacją i po generacji [@cookiecutter-hooks].
+
+#### Copier
+
+Tak samo jak Cookiecutter, jest napisany w Pythonie i korzysta z Jinja. Opis szablonu znajduje się w pliku YAML. Szablony mogą znajdować się w katalogu lub repozytorium Git. Umożliwia aktualizację projektu, a zmiany, których nie da się nałożyć, oznacza jako konflikty, podobnie jak Git [@copier-updating]. Własne polecenia można uruchomić jako zadania po generacji lub aktualizacji oraz jako migracje przed aktualizacją i po niej [@copier-config].
+
+#### Yeoman
+
+Jest oparty na Node.js. Szablon, nazywany tu generatorem, jest programem w JavaScripcie i paczką npm. Własne polecenia trzeba dopisać w jego kodzie [@yeoman-learning; @copier-comparison].
 
 ### 2.3 Generatory i szablony aplikacji fullstack
 
+#### full-stack-fastapi-template
+
+To oficjalny szablon projektu FastAPI. Ma stały stack: PostgreSQL, React z TypeScriptem i Vite, Tailwind, Docker Compose, Traefik. Od razu ma JWT, hashowanie haseł, odzyskiwanie hasła, Pytest, Playwright, CI/CD w GitHub Actions [@fastapi-template]. Nie umożliwia wybrania frontendu, backendu ani bazy, ponieważ dostępny jest tylko jeden stack. To właśnie to repozytorium było dla mnie największą inspiracją - mój generator powinien generować takiej klasy projekty, tylko z wyborem frontendu oraz backendu z bazą danych.
+
+#### JHipster
+
+To generator oparty na Yeomanie [@jhipster-install]. Domyślnie tworzy backend w Spring Boot, a frontend w Angularze, Reakcie lub Vue. Inne backendy są dostępne przez oficjalne blueprinty: Kotlin, .NET Core, Node.js, Quarkus [@jhipster-blueprints]. Nie obsługuje Django, FastAPI ani Nuxta. Podczas generacji pyta o typ aplikacji, uwierzytelnianie, bazę danych, cache i narzędzie budowania [@jhipster-create]. Generuje konfigurację Docker Compose [@jhipster-docker]. Instaluje wszystkie zależności na maszynie użytkownika i dodaje projekt do Gita [@jhipster-create]. Generuje testy, ale ich nie uruchamia [@jhipster-tests]. Pozwala na aktualizację projektu - generuje projekt od nowa na innym branchu i scala go z głównym [@jhipster-upgrade]. Pozwala na dużo większe dostosowanie projektu niż mój generator, ale własną technologię trzeba dodać jako blueprint, czyli program w JavaScripcie, który nadpisuje części JHipstera [@jhipster-own-blueprint].
+
+W badaniu opublikowanym w 2019 roku autorzy sprawdzili wszystkie 26 256 konfiguracji JHipstera 3.6.1 z 2016 roku. 9376 z nich, czyli 35,7%, nie dało się skompilować, zbudować albo uruchomić [@halin2019]. Pokazuje to, że przy wielu kombinacjach opcji nie wystarczy przetestować samego generatora, dlatego mój testuje każdy wygenerowany projekt.
+
 ### 2.4 Asystenci programowania oparci na modelach językowych
 
+To jeden z najczęstszych dziś sposobów na wygenerowanie nowego projektu. Claude Code lub Codex mogą czytać repozytorium, edytować pliki i uruchamiać komendy [@claude-overview; @codex-cli]. Z ankiety Stack Overflow przeprowadzonej w 2026 roku wynika, że 83% z 17 464 badanych używa w pracy narzędzi AI [@so2026].
+
+Problemem generatywnej sztucznej inteligencji jest brak powtarzalności i deterministyczności. W jednym z badań ChatGPT dostał 829 zadań i każde rozwiązywał niezależnie pięć razy. W 75,76% zadań z CodeContests, 51,00% z APPS i 47,56% z HumanEval nie było ani jednego testu, w którym wszystkie pięć programów dało taki sam wynik [@ouyang2025].
+
+Generatywna sztuczna inteligencja nie gwarantuje też poprawności i bezpieczeństwa projektów. W Vibe Code Bench, gdzie modele piszą aplikacje webowe od zera, najlepszy model zaliczył 85,22% scenariuszy działania aplikacji (stan na 22.12.2026) [@vals2026]. W innym badaniu osoby z asystentem AI pisały mniej bezpieczny kod niż osoby bez niego, a częściej uważały go za bezpieczny [@perry2023].
+
+GitHub oraz dokumentacja Claude Code zalecają sprawdzenie zmian od agenta, zanim się je zaakceptuje [@copilot-card; @claude-security]. Według ankiety Stack Overflow 76,5% badanych uruchamia kod od AI lokalnie, zanim go użyje, a 9,6% używa go bez sprawdzenia [@so2026].
+
 ### 2.5 Porównanie i wnioski
+
+#### Porównanie
+
+Kryteria porównania zawiera [@tbl:kryteria].
+
+| Kryterium                     | Uzasadnienie kryterium                                                      |
+| ----------------------------- | --------------------------------------------------------------------------- |
+| Wybór frontendu i backendu    | aplikacja webowa musi mieć frontend i backend                               |
+| Logowanie, testy i Docker     | elementy, które ma dziś znaczna część aplikacji, konteneryzacja to standard |
+| Projekt działa bez zmian      | obie części projektu mają się uruchomić od razu, bez poprawek użytkownika   |
+| Testy projektu przed oddaniem | projekt trafia do użytkownika dopiero, gdy przejdzie testy                  |
+| Powtarzalny wynik             | brak powtarzalności to główna wada AI                                       |
+| Aktualizacja projektu         | nie wynika z celu pracy, ale bez niej porównanie byłoby ustawione pode mnie |
+
+: Kryteria porównania {#tbl:kryteria}
+
+Porównanie rozwiązań zawiera [@tbl:porownanie].
+
+| Rozwiązanie                            | Wybór frontendu i backendu | Logowanie, testy i Docker | Projekt działa bez zmian | Testy projektu przed oddaniem | Powtarzalny wynik | Aktualizacja projektu |
+| -------------------------------------- | -------------------------- | ------------------------- | ------------------------ | ----------------------------- | ----------------- | --------------------- |
+| create-vite, create-nuxt, django-admin | nie                        | nie                       | nie                      | nie                           | tak               | nie                   |
+| Cookiecutter, Copier, Yeoman           | tak                        | zależy od szablonu        | zależy od szablonu       | nie                           | tak               | tylko Copier          |
+| Full Stack FastAPI Template            | nie                        | tak                       | tak                      | nie                           | tak               | nie                   |
+| JHipster                               | tak                        | tak                       | tak                      | nie                           | tak               | tak                   |
+| Asystenci AI                           | tak                        | zależy od promptu         | bez gwarancji            | bez gwarancji                 | nie               | nie dotyczy           |
+| Mój generator                          | tak                        | tak                       | tak                      | tak                           | tak               | nie                   |
+
+: Porównanie istniejących rozwiązań {#tbl:porownanie}
+
+#### Wnioski
+
+Najbliżej mojego rozwiązania jest JHipster. Zapewnia wszystko z wyjątkiem sprawdzenia wygenerowanego projektu przed oddaniem. Badanie pokazuje, czemu to poważna wada: 35,7% wszystkich konfiguracji JHipstera 3.6.1 nie dało się skompilować, zbudować albo uruchomić [@halin2019]. W przypadku silników szablonów bardzo wiele zależy od samego szablonu, a silnik w żaden sposób go nie weryfikuje. Full Stack FastAPI Template oferuje kompletny projekt, ale niestety tylko jeden, bez możliwości wyboru. Asystenci AI dają największą swobodę, ale nie gwarantują powtarzalnego i poprawnego wyniku.
+
+Mój generator przegrywa liczbą wspieranych technologii. To świeży projekt, a do Cookiecuttera, Copiera i JHipstera powstało już więcej szablonów i blueprintów. Nie umożliwia też aktualizacji istniejącego projektu, co potrafią Copier i JHipster, i nie daje takiej swobody jak agent AI. Full Stack FastAPI Template ma z kolei więcej funkcjonalności: odzyskiwanie hasła, Traefik i CI/CD.
+
+#### Wykorzystana luka
+
+Żadne z opisanych rozwiązań nie łączy domyślnie wyboru frontendu i backendu, kompletu funkcjonalności projektu (logowanie, testy, Docker) oraz uruchomienia testów na wygenerowanym projekcie, zanim dostanie go użytkownik. Właśnie tę lukę wykorzystuje mój generator.
 
 ## 3. Wymagania
 
@@ -205,3 +291,10 @@ Standardy to zbiór czternastu plików określających, w jaki sposób agent ma 
 ## Załącznik D. Instrukcja użytkownika generatora
 
 ## Załącznik E. Instrukcja dodania template packa
+
+> ## Pytania dla mnie do przygotowania się
+>
+> - czemu nie mam hooków
+> - czemu nie korzystam z Jinja
+> - skoro wygenerowałem template packi z czatem, czym to się różni od użycia czata (miałem mało czasu, jeden powstał ręcznie, do tego te wygenerowane spradziłem, wiec niedeterministyczność dla użtkownika znika)
+> - czemu nie wspieram szablonów w repozytorium git

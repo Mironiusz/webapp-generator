@@ -87,6 +87,25 @@ local function fit_columns(tbl)
   return tbl
 end
 
+--- Wstawia cienką linię między wierszami tabeli. LaTeX przyjmie ją tylko na samym początku wiersza, dlatego trafia do pierwszej komórki.
+local function separate_rows(tbl)
+  tbl.bodies = tbl.bodies:map(function(body)
+    for i = 2, #body.body do
+      local cell = body.body[i].cells[1]
+      local content = pandoc.utils.blocks_to_inlines(cell.contents)
+      content:insert(1, pandoc.RawInline("latex", "\\rowrule "))
+      cell.contents = { pandoc.Plain(content) }
+    end
+    return body
+  end)
+  return tbl
+end
+
+--- Układa tabelę: dobiera szerokości kolumn i rozdziela wiersze liniami.
+local function format_table(tbl)
+  return separate_rows(fit_columns(tbl))
+end
+
 --- Trzyma jednoliterowe słowa przy następnym wyrazie i zamienia myślnik między odstępami na półpauzę.
 local function fix_typography(inlines)
   for i, inline in ipairs(inlines) do
@@ -172,5 +191,5 @@ end
 
 return {
   { Pandoc = split_document },
-  { BlockQuote = remove_note, Code = split_code, Inlines = fix_typography, Table = fit_columns },
+  { BlockQuote = remove_note, Code = split_code, Inlines = fix_typography, Table = format_table },
 }
