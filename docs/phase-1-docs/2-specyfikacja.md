@@ -113,6 +113,7 @@ Generowane są:
 - Generator musi walidować konfigurację przed rozpoczęciem generacji.
 - Generator musi odrzucać konfigurację, która wskazuje nieistniejący template pack albo template pack złego typu, np. frontend jako backend.
 - Generator musi wykrywać konflikty portów.
+- Generator musi uruchomić wygenerowany projekt i jego testy, a do katalogu projektu przenieść go dopiero, gdy testy przejdą.
 - Generator musi utworzyć projekt w katalogu docelowym.
 - Generator nie może pozostawić częściowo wygenerowanego projektu w katalogu projektu.
 - Generator musi raportować czas generacji i podstawowe statystyki.
@@ -506,7 +507,7 @@ Dla tej samej konfiguracji generator powinien tworzyć taki sam wynik struktural
 
 ### Rozszerzalność
 
-Dodanie nowego frontendu albo backendu nie powinno wymagać modyfikacji istniejących wspieranych kombinacji technologicznych.
+Dodanie nowego frontendu albo backendu nie może wymagać zmian w istniejących template packach ani istotnych zmian w głównej logice generatora.
 
 ### Niezależność wygenerowanego projektu od generatora
 
@@ -523,7 +524,7 @@ Wygenerowany projekt musi spełniać szeroko pojęte dobre praktyki programistyc
 - samodokumentujący się, czytelny kod z docstringami funkcji, ale bez komentarzy linijkowych
 - pliki dokumentacyjne informujące, jak rozszerzać moduły i zgodnie z jakimi standardami zostały one stworzone
 
-Projekt ma być łatwy do rozszerzenia dla użytkownika generatora, bez konieczności tworzenia zupełnie nowych modułów i wprowadzania nowych standardów.
+Użytkownik generatora musi móc rozszerzać projekt według wzoru istniejących modułów, bez wprowadzania nowych standardów.
 
 ## 15. Ograniczenia
 
