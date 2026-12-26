@@ -25,25 +25,23 @@
   - 3.5 Kontrakt danych
   - 3.6 Wymagania niefunkcjonalne
 - Rozdział 4. Architektura generatora
-  - 4.1 Pojęcia i założenia
-  - 4.2 Przepływ generacji i podział odpowiedzialności
-  - 4.3 Backend i baza danych jako jeden stack
-  - 4.4 Kontrakty zamiast adapterów
-  - 4.5 Template pack jako jednostka rozszerzalności
-  - 4.6 Staging, finalizacja i cleanup
-  - 4.7 Odrzucone rozwiązania
+  - 4.1 Pojęcia
+  - 4.2 Zasady architektoniczne
+  - 4.3 Przepływ generacji
+  - 4.4 Core i podział odpowiedzialności
+  - 4.5 Template packi i rejestr
+  - 4.6 Plan generacji i pipeline
+  - 4.7 Renderowanie
+  - 4.8 Weryfikacja
+  - 4.9 Finalizacja i cleanup
+  - 4.10 Odrzucone rozwiązania
 - Rozdział 5. Implementacja generatora
   - 5.1 Technologie i organizacja kodu
-  - 5.2 Interfejs wiersza poleceń i konfiguracja
-  - 5.3 Rejestr template packów i plan generacji
-  - 5.4 Renderowanie plików projektu
-  - 5.5 Weryfikacja w Docker Compose
-  - 5.6 Finalizacja, obsługa błędów i statystyki
+  - 5.2 Wybrane rozwiązania w kodzie
 - Rozdział 6. Template packi
-  - 6.1 Budowa template packa
-  - 6.2 FastAPI i SQLite
-  - 6.3 Nuxt
-  - 6.4 Django i PostgreSQL
+  - 6.1 FastAPI i SQLite
+  - 6.2 Nuxt
+  - 6.3 Django i PostgreSQL
 - Rozdział 7. Weryfikacja i wyniki
   - 7.1 Metoda weryfikacji
   - 7.2 Testy automatyczne
@@ -91,7 +89,7 @@ Poza zakresem pracy są głównie elementy infrastruktury produkcyjnej: Kubernet
 
 ### 1.4 Wkład własny i wykorzystanie narzędzi generatywnej sztucznej inteligencji
 
-Większość kodu generatora i dokumentacji oraz template pack FastAPI (bez testów) napisałem sam. Generatywna sztuczna inteligencja (zawsze Claude Opus 5 i 5.5 xhigh) napisała niektóre docstringi funkcji, około 3/4 testów generatora, wszystkie testy template packów oraz template packi Nuxt i Django. Korzystałem z niej też przy nawigowaniu po repozytorium i dokumentacji oraz przy redakcji dokumentów.
+Większość kodu generatora i dokumentacji oraz template pack FastAPI (bez testów) napisałem sam. Generatywna sztuczna inteligencja (zawsze Claude Opus 5, 5.5 i 5.6 xhigh) napisała niektóre docstringi funkcji, około 3/4 testów generatora, wszystkie testy template packów oraz template packi Nuxt i Django. Korzystałem z niej też przy nawigowaniu po repozytorium i dokumentacji oraz przy redakcji dokumentów.
 
 Testy powstawały głównie na podstawie specyfikacji, kryteriów akceptacyjnych i architektury. Opus musiał w docstringu testu uzasadnić, że test jedynie sprawdza to, co już wcześniej napisałem w dokumentacji, lub sprawdza realny przypadek brzegowy. Dzięki temu mogłem zmierzyć, czy testy nie utrwalają wad w kodzie, sprawdzają wszystkie wymagania dokumentacji oraz czy nie są tylko mało wnoszącym uzupełnieniem pokrycia testami.
 
@@ -451,43 +449,192 @@ Użytkownik generatora musi móc rozszerzać projekt według wzoru istniejących
 
 ## 4. Architektura generatora
 
-### 4.1 Pojęcia i założenia
+### 4.1 Pojęcia
 
-### 4.2 Przepływ generacji i podział odpowiedzialności
+1. Template - pojedynczy szablon pliku albo fragmentu pliku używany podczas generacji projektu. Template może opisywać na przykład plik konfiguracyjny, plik źródłowy, test, fragment `README.md` albo fragment `docker-compose.yml`. Template nie powinien zawierać logiki wyboru technologii.
 
-### 4.3 Backend i baza danych jako jeden stack
+2. Template pack - zestaw template'ów i manifestu odpowiadający za wygenerowanie jednej albo kilku części projektu.
 
-### 4.4 Kontrakty zamiast adapterów
+3. Manifest template packa - opis template packa zawierający informacje potrzebne generatorowi do jego użycia. Manifest określa między innymi typ template packa i obsługiwaną technologię.
 
-### 4.5 Template pack jako jednostka rozszerzalności
+4. Rejestr template packów (template registry) - lista dostępnych template packów, tworzona na początku każdego uruchomienia generatora. Rejestr template packów pozwala generatorowi sprawdzić, jakie template packi są dostępne, które technologie obsługują i czy mogą zostać użyte dla wybranej konfiguracji.
 
-### 4.6 Staging, finalizacja i cleanup
+5. Core - główna część generatora odpowiedzialna za obsługę procesu generacji. Core nie powinien zawierać szczegółowej logiki konkretnych frameworków.
 
-### 4.7 Odrzucone rozwiązania
+6. Pipeline - uporządkowana lista kroków generacji wykorzystywana przez core. Pipeline nie jest samodzielnym silnikiem wykonawczym. Nie obsługuje błędów i nie przechodzi przez własne kroki sam, robi to core.
+
+7. Plan generacji (generation plan) - zbiór parametrów dla kroków pipeline'u, utworzony na podstawie konfiguracji i dobranych template packów. Określa, jakie template packi są używane, jakie pliki są renderowane na ich podstawie i jakie contributions trafiają do plików składanych.
+
+8. Contribution - wkład template packa do pliku składanego, czyli pliku, który powstaje z fragmentów kilku template packów. Takimi plikami są `docker-compose.yml` oraz `README.md`.
+
+9. Staging - katalog roboczy, w którym generator tworzy projekt przed zapisaniem go do katalogu docelowego. Staging chroni katalog docelowy przed częściowo wygenerowanym lub uszkodzonym wynikiem. Projekt trafia do katalogu docelowego dopiero po poprawnym zakończeniu wymaganych kroków pipeline'u.
+
+10. Run - jedno uruchomienie generatora, od wczytania konfiguracji do finalizacji albo cleanupu. Wszystkie runy używają tego samego katalogu stagingu i tego samego projektu Docker Compose, więc generator wykonuje jeden run na raz.
+
+### 4.2 Zasady architektoniczne
+
+#### Frontend zależy wyłącznie od kontraktu HTTP API
+
+Frontend nie wie nic o tym, jaki backend został wybrany. Dla frontendu istotne jest jedynie to, żeby backend wystawiał mu określone endpointy. Dzięki temu rozszerzanie generatora o kolejne frontendy jest bardzo proste, bo frontend pełni rolę warstwy prezentacji i klienta korzystającego z publicznego API backendu.
+
+#### Backend i baza danych tworzą backend-db stack
+
+W teorii wygodne byłoby rozdzielenie backendu i bazy danych, żeby tworzyć dowolne kombinacje. Zrezygnowałem z tego, bo backend ma zbyt duży wpływ na sposób działania bazy danych. Decyduje on o ORM, migracjach, modelach, uwierzytelnianiu i potrzebnej do niego strukturze danych, tabelach technicznych i testach backend-db. To wszystko sprawia, że obsługa takiej macierzy kombinacji szybko stałaby się nienatywna i pełna sztucznych warunków. Stąd decyzja o utrzymaniu backendu i bazy danych jako jednego backend-db stacka. Kosztem jest to, że kolejne stacki trzeba dodawać osobno, nawet jeśli różnią się jedynie bazą danych.
+
+#### Kontrakty zamiast adapterów
+
+Ta zasada chroni projekt przed sztuczną warstwą abstrakcji, jaką byłby dowolny adapter. Nie chcę, żeby projekt miał adaptery niepotrzebne z perspektywy użytkownika tylko dlatego, że generator obsługuje inne kombinacje. Spójność zapewniają dwa kontrakty:
+
+- frontend jest kompatybilny z backendem, bo oba spełniają kontrakt HTTP API
+- backend-db stack jest zgodny z wymaganiami projektu, bo spełnia kontrakt danych
+
+#### Natywność template packów
+
+Template pack zawiera kod naturalny dla danej technologii i zgodny z jej standardowymi wzorcami. Django nie jest wciskane w typową strukturę FastAPI, a Nuxt nie dostaje struktury Reacta. Przykład konwencji:
+
+- Django: Django ORM, migracje i struktura Django
+- FastAPI: struktura FastAPI, osobna konfiguracja aplikacji, osobne modele i schematy
+- Nuxt: routing oparty na plikach, struktura typowa dla Nuxta
+
+Wspólne są jedynie wymagania, a nie struktura kodu, więc projekt jest naturalny, pozbawiony antywzorców, złych nawyków i wymuszeń związanych z innymi frameworkami.
+
+#### Kontrolowane powtórzenia zamiast sztucznych abstrakcji
+
+W zwykłym projekcie często dąży się do DRY. W wypadku generatora na zbyt agresywnym DRY cierpią jednak generowane projekty. Współdzielenie jednej abstrakcji między różnymi frameworkami skończyłoby się strukturą nienaturalną dla żadnego z nich. Z tego powodu akceptuję pewne powtórzenia, jeśli są konieczne, żeby:
+
+- template pack pozostał natywny
+- wygenerowany kod pozostał czytelny
+- framework działał zgodnie z typowymi dla siebie konwencjami
+- nowa technologia nie wymagała modyfikowania starej
+
+Wygenerowany projekt powinien być możliwie DRY, a kontrolowane powtórzenia dotyczą template packów.
+
+#### Wygenerowany projekt nie zależy od generatora
+
+Generator jest jedynie narzędziem do tworzenia projektu, a nie jego częścią. Wygenerowany projekt nie powinien importować bibliotek generatora ani wymagać go do uruchamiania, testowania lub dalszego rozwijania.
+
+### 4.3 Przepływ generacji
+
+Generacja składa się z siedmiu etapów. Przed nimi core tworzy rejestr template packów. Etapy 5-7 wykonuje pipeline jako ciąg kroków opisanych w 4.6.
+
+#### 1. Pozyskanie danych wejściowych
+
+Generator zaczyna od pozyskania danych wejściowych, czyli deklaracji użytkownika, co chce uzyskać. Są one opisane w 3.2.
+
+#### 2. Normalizacja konfiguracji
+
+Generator porządkuje i uzupełnia dane wejściowe, a wynikiem jest znormalizowana konfiguracja, na której podstawie powstaje projekt. Dzięki temu dane z kreatora i z pliku konfiguracyjnego są interpretowane tak samo.
+
+#### 3. Walidacja
+
+Generator sprawdza, czy z konfiguracji można bezpiecznie wygenerować projekt. Format danych oraz istnienie i typ template packów sprawdza już ładowanie konfiguracji.
+
+#### 4. Stworzenie planu generacji
+
+Generator tworzy plan generacji, który trafia do pipeline'u. Plan rozdziela pliki kopiowane w całości od plików składanych z kilku template packów.
+
+#### 5. Generowanie w katalogu roboczym
+
+Generator nie zapisuje projektu od razu w katalogu docelowym, ale tworzy go w stagingu. Na podstawie stałej listy kroków i planu generacji renderuje template'y, tworzy strukturę katalogów, zapisuje pliki i przygotowuje konteneryzację.
+
+#### 6. Weryfikacja
+
+Na tym etapie generator sprawdza, czy wygenerowany projekt rzeczywiście spełnia wymagania. To główna różnica między generatorem a prostym kopiowaniem template'ów. O poprawności projektu nie świadczy powstanie plików, tylko przejście wymaganych testów. Weryfikacja uruchamia projekt przez Docker Compose, czeka na gotowość backendu (`GET /health/ready`) i uruchamia testy kontraktu HTTP API, testy frontendu i backendu, testy integracyjne frontend-backend oraz test happy path.
+
+#### 7. Finalizacja
+
+Ostatni etap przenosi zweryfikowany projekt do katalogu docelowego. Jeśli weryfikacja się nie uda, nie dochodzi do niego.
+
+### 4.4 Core i podział odpowiedzialności
+
+#### 1. Odpowiedzialność core
+
+Core odpowiada za przebieg całej generacji. Orkiestruje uruchomienie generatora, obsługę obu trybów pracy, wczytanie danych wejściowych, normalizację i walidację konfiguracji, budowanie planu generacji, wykonanie kroków pipeline'u, obsługę błędów i zebranie statystyk.
+
+#### 2. Czego core nie powinien zawierać
+
+Core nie może wiedzieć, co dokładnie orkiestruje, w szczególności nie powinien znać struktury katalogów i nazw plików frameworka, konkretnych zależności technologii, szczegółów migracji ani konkretnego frameworka testowego w wygenerowanym projekcie. To wszystko musi pozostać w template packach i ich manifestach.
+
+#### 3. Obsługa CLI
+
+CLI jest wejściem użytkownika do generatora. Jest podmodułem core i jego zadaniem jest pozyskanie ustrukturyzowanych danych wejściowych i przekazanie ich dalej. CLI obsługuje dwa tryby: kreatora i pliku konfiguracyjnego.
+
+Po zakończeniu kreatora, przed normalizacją, CLI zapisuje odpowiedzi jako plik konfiguracyjny `<project.name>.yaml` w bieżącym katalogu i wypisuje jego ścieżkę. Jeśli taki plik już istnieje, CLI pyta, czy go nadpisać. Odmowa nadpisania albo nieudany zapis nie przerywa generacji. Sekrety podane przez użytkownika są w pliku zapisane jawnie, a wylosowanych w nim nie ma.
+
+CLI wyświetla użytkownikowi postęp generacji, błędy, ostrzeżenia i statystyki. Przed każdym krokiem pipeline'u pokazuje jego numer i nazwę.
+
+#### 4. Ładowanie konfiguracji
+
+CLI przekazuje przygotowane dane wejściowe do core. Dane są sprawdzane pod kątem poprawności struktury i składni, w tym formatu nazwy projektu, portów oraz nazw i wartości zmiennych środowiskowych. Sprawdzane jest też, czy template packi wskazane jako frontend i backend istnieją w rejestrze template packów i mają właściwy typ. Następnie dane są przekazywane do modułu normalizacji konfiguracji.
+
+#### 5. Normalizacja konfiguracji
+
+Wynikiem normalizacji jest konfiguracja uporządkowana, uzupełniona o dane domyślne i poprawna semantycznie. Poprawność semantyczna oznacza tutaj spójne znaczenie danych, a nie potwierdzenie, że dana technologia lub kombinacja jest obsługiwana przez generator. Normalizacja obejmuje:
+
+- uzupełnienie domyślnych portów
+- wylosowanie brakujących sekretów wymaganych przez template packi
+- nadanie tej samej wartości sekretowi wymaganemu w kilku częściach projektu
+- pominięcie z ostrzeżeniem portów i zmiennych środowiskowych, których nie deklarują wybrane template packi
+
+#### 6. Walidacja konfiguracji
+
+Walidacja sprawdza, czy z konfiguracji można bezpiecznie wygenerować projekt:
+
+- czy porty nie mają konfliktów
+- czy porty nie są zajęte przez inne procesy
+- czy katalog docelowy istnieje i pozwala na zapis, a katalog projektu nie istnieje albo jest pusty
+
+#### 7. Zarządzanie wykonaniem kroków pipeline'u
+
+Pipeline wykonuje kroki z parametrami z planu generacji. Core zarządza przebiegiem wykonania i decyduje, czy można przejść do kolejnego kroku. Krok jest uznawany za ukończony dopiero po pełnym sukcesie. W przeciwnym wypadku core przerywa generację i uruchamia cleanup. Wyjątkiem jest ostatni krok, bo projekt jest już wtedy w katalogu projektu. Core też uruchamia cleanup, ale generacja jest udana, a użytkownik dostaje ostrzeżenie tylko wtedy, gdy staging nie został usunięty.
+
+#### 8. Obsługa błędów i przerwania generacji
+
+Przy błędzie przewidzianym pipeline przekazuje do core numer i nazwę kroku oraz treść błędu, a błąd nieprzewidziany i przerwanie przepuszcza bez zmian. Core zatrzymuje przechodzenie do kolejnych kroków, przekazuje informację o błędzie do statystyk, uruchamia cleanup całego runa i zwraca błąd użytkownikowi. Tak samo core postępuje przy przerwaniu generacji przez użytkownika.
+
+Błąd albo przerwanie przed pipeline'em, czyli przy tworzeniu rejestru template packów, wczytaniu danych, normalizacji, walidacji albo planowaniu, nie uruchamia cleanupu, bo nie ma czego sprzątać. Statystyki dostają wtedy etap, na którym wystąpił błąd.
+
+Rodzaj błędu wpływa tylko na komunikat dla użytkownika, a nie na cleanup. Błąd przewidziany, np. nieudany build, test albo brak uprawnień do katalogu, kończy się komunikatem z przyczyną. Błąd nieprzewidziany, czyli błąd w kodzie generatora, kończy się komunikatem o błędzie wewnętrznym, a pełny ślad stosu trafia do pliku logu. Przerwanie przez użytkownika kończy się komunikatem o przerwaniu generacji.
+
+Jeśli cleanup też się nie uda albo zostanie przerwany, użytkownik dostaje najpierw pierwotny błąd, a potem informację o cleanupie. Kod wyjścia wynika wtedy z pierwotnego błędu. Generator kończy działanie kodem wyjścia 0 po udanej generacji, 1 po błędzie, 2 po podaniu niepoprawnych argumentów w konsoli i 130 po przerwaniu przez użytkownika.
+
+#### 9. Zbieranie statystyk
+
+Core mierzy czas etapów i kroków pipeline'u i przekazuje go do statystyk.
+
+### 4.5 Template packi i rejestr
+
+### 4.6 Plan generacji i pipeline
+
+#### 1. Budowanie planu generacji
+
+Plan generacji przekłada język konfiguracji na docelowy plan wykonania, używający już konkretnych zasobów. Plan określa wybrane template packi, pliki całościowe, pliki składane z contributions i dane projektu.
+
+#### 2. Pipeline jako podmoduł core
+
+Pipeline jest stałą listą kroków wykonywanych po kolei. Plan generacji nie zmienia tej listy, tylko dostarcza krokom parametry.
+
+### 4.7 Renderowanie
+
+### 4.8 Weryfikacja
+
+### 4.9 Finalizacja i cleanup
+
+### 4.10 Odrzucone rozwiązania
 
 ## 5. Implementacja generatora
 
 ### 5.1 Technologie i organizacja kodu
 
-### 5.2 Interfejs wiersza poleceń i konfiguracja
-
-### 5.3 Rejestr template packów i plan generacji
-
-### 5.4 Renderowanie plików projektu
-
-### 5.5 Weryfikacja w Docker Compose
-
-### 5.6 Finalizacja, obsługa błędów i statystyki
+### 5.2 Wybrane rozwiązania w kodzie
 
 ## 6. Template packi
 
-### 6.1 Budowa template packa
+### 6.1 FastAPI i SQLite
 
-### 6.2 FastAPI i SQLite
+### 6.2 Nuxt
 
-### 6.3 Nuxt
-
-### 6.4 Django i PostgreSQL
+### 6.3 Django i PostgreSQL
 
 ## 7. Weryfikacja i wyniki
 
@@ -514,6 +661,20 @@ Użytkownik generatora musi móc rozszerzać projekt według wzoru istniejących
 ## Wykaz symboli i skrótów
 
 ## Załącznik A. Deklaracja wykorzystania narzędzi generatywnej sztucznej inteligencji
+
+Oświadczam, że podczas realizacji pracy dyplomowej korzystałem z narzędzi generatywnej sztucznej inteligencji wyłącznie w zakresie określonym poniżej. Wszystkie treści wytworzone przez narzędzia generatywnej sztucznej inteligencji zostały przeze mnie zweryfikowane i poddane krytycznej ocenie. Ponoszę odpowiedzialność za treść przedłożonego dokumentu.
+
+| Obszar                        | Zakres i miejsce w pracy                                                    | Narzędzie (wersja)                       | Sposób weryfikacji                        |
+| ----------------------------- | --------------------------------------------------------------------------- | ---------------------------------------- | ----------------------------------------- |
+| Pozyskiwanie informacji       | wyjaśnianie zagadnień, wyszukiwanie źródeł (rozdział 2)                     | Claude Code (Opus 5, 5.5 i 5.6)          | porównanie ze źródłami i dokumentacją     |
+| Rozwijanie pomysłów           | porównywanie wariantów rozwiązań (rozdziały 4 i 5), propozycja układu pracy | Claude Code (Opus 5.5)                   | własna ocena wariantów                    |
+| Programowanie: template packi | packi Nuxt i Django z testami (6.2, 6.3), testy packa FastAPI (6.1)         | Claude Code (Opus 5.5, Django: Opus 5.6) | testy, code review, uruchomienie projektu |
+| Programowanie: generator      | część docstringów i diagnostyka (rozdział 5)                                | Claude Code (Opus 5 i 5.5)               | testy, code review                        |
+| Testowanie                    | większość testów generatora, testy kontraktowe (7.2)                        | Claude Code (Opus 5.5)                   | porównanie z dokumentacją, uruchomienie   |
+| Workflow agentowy             | standardy, skille i hook (załącznik A)                                      | Claude Code (Opus 5.5)                   | code review, użycie przy dwóch packach    |
+| Redakcja i edycja             | język, styl i struktura dokumentacji i pracy, skład w LaTeX                 | Claude Code (Opus 5.5 i 5.6)             | akceptacja każdej zmiany                  |
+
+: Wykorzystanie narzędzi generatywnej sztucznej inteligencji {#tbl:genai}
 
 Template packi powstawały na podstawie agentowego workflow. Workflow wymusza określoną kolejność planowania implementacji w zakresie danej inicjatywy. Każdy kolejny krok workflow musi zostać oceniony i zaakceptowany przez człowieka.
 
