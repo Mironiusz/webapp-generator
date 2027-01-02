@@ -604,6 +604,65 @@ Core mierzy czas etapów i kroków pipeline'u i przekazuje go do statystyk.
 
 ### 4.5 Template packi i rejestr
 
+#### 1. Rola template'ów
+
+Template to pojedynczy plik, będący częścią template packa. Template całościowy staje się plikiem całościowym projektu, a template częściowy (contribution) staje się fragmentem pliku składanego. Renderowanie template'u całościowego sprowadza się do jego skopiowania w odpowiednie miejsce, a częściowego do dołożenia go do pliku składanego.
+
+#### 2. Rola template packów
+
+Każdy template pack ma manifest, katalog template z template'ami całościowymi i katalog contributions z template'ami częściowymi.
+Nazwa template'u częściowego jest nazwą pliku składanego, do którego należy, np. contributions/docker-compose.yml trafia do docker-compose.yml w roocie projektu.
+
+Katalog template ma strukturę roota projektu. Template pack frontendu ma w nim katalog /frontend, a template pack backend-db katalog /backend albo /backend i /database. Do projektu trafiają tylko pliki z katalogów części, więc ścieżka w template jest od razu ścieżką w projekcie.
+
+Template zawiera też plik README.md w katalogu części, który jest zwykłym plikiem całościowym i powinien być pisany z myślą o generowanym projekcie. Do tego, docker-compose.yml generowanego projektu powstaje z /contributions, więc trzeba utrzymywać dwa pliki docker-compose.yml - wersja leżąca w katalogu template danej części jest tylko dla programisty rozszerzającego template pack i nie jest renderowana w generowanym projekcie.
+
+#### 3. Template pack jako jednostka rozszerzalności
+
+Rozszerzanie generatora o kolejne wspierane frameworki jest możliwe poprzez dodanie kolejnego template packa. Celem jest, aby nowa technologia nie wymagała zmiany istniejących template packów ani znaczącej zmiany kodu generatora.
+
+#### 4. Manifest template packa
+
+Manifest zawiera potrzebne informacje o template packu. To na podstawie manifestu zostaje dopasowany odpowiedni template pack.
+
+Dane zawarte w manifeście (\* oznacza daną opcjonalną):
+
+- `name` - wyświetlana nazwa template packa. Identyfikatorem template packa jest nazwa jego katalogu.
+- `type` - typ template packa, frontend albo backend-db
+- `version` - wersja template packa
+- `framework` - nazwa i wersja implementowanego przez template pack frameworka
+- `language` - nazwa i wersja języka programowania template packa
+- `database` - \*silnik i wersja bazy danych
+- `stability` - poziom stablności: alpha, beta albo stable
+- `ports` - domyślny port hosta dla każdej części projektu
+- `required_envs` - lista sekretów dla każdej części projektu
+
+Właścicielem części projektu jest template pack, który deklaruje jej port. Każda część ma jednego właściciela. Template pack frontendu deklaruje tylko port frontendu, a template pack backend-db port backendu i opcjonalnie bazy danych.
+
+Template pack ma w katalogu template katalog każdej swojej części. Template pack bez katalogu którejś z zadeklarowanych części jest niepoprawny, a tworzenie rejestru template packów kończy się błędem. Template pack może deklarować required_envs tylko dla części, których jest właścicielem.
+
+Każdy template pack musi dostarczać makefile z targetem `test`, który uruchamia jego testy. Template pack frontendu dostarcza też dwa dodatkowe targety, które działają na uruchomionym projekcie: `test-integration` z testami integracyjnymi frontend-backend i `happy-path` z testem happy path. Wywoływane są wtedy przez główny docker compose.
+
+Template pack deklaruje zależności w natywnym pliku swojej technologii, na przykład pyproject.toml albo package.json.
+
+#### 5. Jakość template packa
+
+Template pack powinien bazować na frameworku napisanym zgodnie z najlepszymi, standardowymi dla niego praktykami. Powinien być stworzony w sposób natywny i łatwo rozszerzalny dla użytkownika.
+
+#### 6. Typy template packów
+
+Wyróżniamy dwa type template packów. Frontend pack zawiera framework z frontendem. Backend-db pack zawiera framework z backend-db stackiem. Każdy projekt wymaga po jednym template packu każdego typu.
+
+#### 7. Rejestr template packów
+
+Rejestr template packów jest tworzony podczas każdego wykonania programu. Wszystkie dostępne template packi znajdujące się w katalogu template_packs są sprawdzane, a dane o nich są pobierane z ich manifestów. Na tej podstawie następuje kategoryzacja.
+
+Identyfikatorem template packa jest nazwa jego katalogu. Template packiem jest każdy katalog z plikiem manifest.yaml, a katalog bez tego pliku jest pomijany z ostrzeżeniem. Template pack jest niepoprawny, jeśli brakuje w nim katalogu template, katalogu contributions, contribution do docker-compose.yml albo katalogu którejś z zadeklarowanych części.
+
+#### 8. Dobór template packów
+
+Projekt powstaje zawsze z dwóch template packów: jednego frontendu i jednego backend-db stacka. Każdy z nich dostarcza Dockerfile swojej części projektu i swój wkład do docker-compose.yml. Wkład do docker-compose.yml ma usługę o nazwie każdej części projektu, której template pack jest właścicielem: frontend, backend i database. Inne usługi, np. jednorazowa usługa migracji, mogą mieć dowolne nazwy.
+
 ### 4.6 Plan generacji i pipeline
 
 #### 1. Budowanie planu generacji
